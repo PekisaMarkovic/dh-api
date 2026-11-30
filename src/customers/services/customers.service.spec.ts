@@ -25,7 +25,9 @@ describe('CustomersService', () => {
     create: jest.Mock;
     save: jest.Mock;
     softDelete: jest.Mock;
+    manager: { createQueryBuilder: jest.Mock };
   };
+  let qb: Record<string, jest.Mock>;
   let companiesService: { assertCanAccess: jest.Mock };
 
   const user = { userId: 7, companyId: 1, roles: [] } as unknown as User;
@@ -47,7 +49,20 @@ describe('CustomersService', () => {
       create: jest.fn((entity: Partial<Customer>) => entity),
       save: jest.fn((entity: Partial<Customer>) => Promise.resolve(entity)),
       softDelete: jest.fn().mockResolvedValue(undefined),
+      manager: { createQueryBuilder: jest.fn(() => qb) },
     };
+    qb = {
+      getRawMany: jest.fn().mockResolvedValue([]),
+    };
+    for (const method of [
+      'select',
+      'addSelect',
+      'where',
+      'setParameters',
+      'groupBy',
+    ]) {
+      qb[method] = jest.fn(() => qb);
+    }
     companiesService = { assertCanAccess: jest.fn() };
     (paginate as jest.Mock)
       .mockReset()
@@ -66,6 +81,37 @@ describe('CustomersService', () => {
 
   describe('findAll', () => {
     const whereOf = () => (paginate as jest.Mock).mock.calls[0][2].where;
+
+    it('should add the amount in active proformas and the paid amount of every customer', async () => {
+      (paginate as jest.Mock).mockResolvedValue({
+        items: [storedCustomer(), storedCustomer({ customerId: 10 })],
+        meta: {},
+      });
+      // Postgres returns sums as strings
+      qb.getRawMany.mockResolvedValue([
+        { customerId: 9, inProformas: '1200.50', paid: '300.00' },
+      ]);
+
+      const result = await service.findAll(user, query);
+
+      expect(qb.where).toHaveBeenCalledWith('p.customerId IN (:...ids)', {
+        ids: [9, 10],
+      });
+      expect(
+        result.items.map(({ inProformas, paid }) => ({ inProformas, paid })),
+      ).toEqual([
+        { inProformas: 1200.5, paid: 300 },
+        { inProformas: 0, paid: 0 },
+      ]);
+    });
+
+    it('should not ask for the sums when the page is empty', async () => {
+      await service.findAll(user, query);
+
+      expect(
+        customerRepository.manager.createQueryBuilder,
+      ).not.toHaveBeenCalled();
+    });
 
     it('should return the customers of the company of the user sorted by name', async () => {
       await service.findAll(user, query);

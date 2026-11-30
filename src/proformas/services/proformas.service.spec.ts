@@ -724,7 +724,19 @@ describe('ProformasService', () => {
       });
 
       await expect(service.returnToStock(40, user)).rejects.toThrow(
-        new ConflictException('Proforma is already returned to stock'),
+        new ConflictException('Proforma is already returned'),
+      );
+      expect(manager.increment).not.toHaveBeenCalled();
+    });
+
+    it('should not put a sold proforma back on the stock', async () => {
+      manager.findOne.mockResolvedValue({
+        ...active,
+        status: ProformaStatusEnums.SOLD,
+      });
+
+      await expect(service.returnToStock(40, user)).rejects.toThrow(
+        new ConflictException('Proforma is already sold'),
       );
       expect(manager.increment).not.toHaveBeenCalled();
     });
@@ -765,6 +777,46 @@ describe('ProformasService', () => {
       const result = await service.returnToStock(40, user);
 
       expect(result.number).toBe('PR-000040');
+    });
+  });
+
+  describe('markSold', () => {
+    const active = {
+      proformaId: 40,
+      companyId: 1,
+      status: ProformaStatusEnums.ACTIVE,
+    };
+
+    beforeEach(() => {
+      manager.findOne.mockResolvedValue(active);
+    });
+
+    it('should mark the proforma as sold, by whom and when, without touching the stock', async () => {
+      const result = await service.markSold(40, user);
+
+      expect(manager.update).toHaveBeenCalledWith(
+        Proforma,
+        { proformaId: 40 },
+        {
+          status: ProformaStatusEnums.SOLD,
+          soldAt: expect.any(Date),
+          soldById: 7,
+        },
+      );
+      expect(manager.increment).not.toHaveBeenCalled();
+      expect(result.number).toBe('PR-000040');
+    });
+
+    it('should throw ConflictException when it was returned', async () => {
+      manager.findOne.mockResolvedValue({
+        ...active,
+        status: ProformaStatusEnums.RETURNED,
+      });
+
+      await expect(service.markSold(40, user)).rejects.toThrow(
+        new ConflictException('Proforma is already returned'),
+      );
+      expect(manager.update).not.toHaveBeenCalled();
     });
   });
 

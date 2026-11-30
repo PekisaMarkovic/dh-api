@@ -1,4 +1,4 @@
-import { paginate } from 'nestjs-typeorm-paginate';
+import { paginate, Pagination } from 'nestjs-typeorm-paginate';
 import {
   BadRequestException,
   ConflictException,
@@ -7,6 +7,8 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, Repository } from 'typeorm';
+import { Proforma } from '@/proformas/entities/proforma.entity';
+import { ProformaStatusEnums } from '@/proformas/enums/proforma-status.enum';
 import { User } from '@/users/entities/user.entity';
 import { Customer } from '@/customers/entities/customer.entity';
 import { PaginationQueryDto } from '@/common/dto/pagination-query.dto';
@@ -26,12 +28,13 @@ export class CustomersService {
   ) {}
 
   /**
-   * A page of the customers of the company of the user, sorted by name
+   * A page of the customers of the company of the user, sorted by name,
+   * with the amount in active proformas and the amount of the sold ones (paid)
    */
   async findAll(user: User, query: PaginationQueryDto) {
     const pattern = toLikePattern(query.search);
 
-    return paginate(this.customerRepository, query, {
+    const page = await paginate(this.customerRepository, query, {
       // name OR code
       where: pattern
         ? [
@@ -41,6 +44,43 @@ export class CustomersService {
         : { companyId: user.companyId ?? -1 },
       order: { name: 'ASC', customerId: 'ASC' },
     });
+
+    const ids = page.items.map((customer) => customer.customerId);
+    const sums: { customerId: number; inProformas: string; paid: string }[] =
+      ids.length
+        ? await this.customerRepository.manager
+            .createQueryBuilder(Proforma, 'p')
+            .select('p.customerId', 'customerId')
+            .addSelect(
+              'COALESCE(SUM(p.total) FILTER (WHERE p.status = :active), 0)',
+              'inProformas',
+            )
+            .addSelect(
+              'COALESCE(SUM(p.total) FILTER (WHERE p.status = :sold), 0)',
+              'paid',
+            )
+            .where('p.customerId IN (:...ids)', { ids })
+            .setParameters({
+              active: ProformaStatusEnums.ACTIVE,
+              sold: ProformaStatusEnums.SOLD,
+            })
+            .groupBy('p.customerId')
+            .getRawMany()
+        : [];
+    const sumById = new Map(sums.map((row) => [Number(row.customerId), row]));
+
+    const rows = page.items.map((customer) => {
+      const sum = sumById.get(customer.customerId);
+
+      // the totals already include VAT (prices are entered with VAT)
+      return {
+        ...customer,
+        inProformas: Number(sum?.inProformas ?? 0),
+        paid: Number(sum?.paid ?? 0),
+      };
+    });
+
+    return new Pagination(rows, page.meta, page.links);
   }
 
   /**

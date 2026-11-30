@@ -8,7 +8,13 @@ import { User } from '@/users/entities/user.entity';
 describe('ProformasController', () => {
   let controller: ProformasController;
   let service: Record<
-    'findAll' | 'findOne' | 'createPdf' | 'create' | 'update' | 'returnToStock',
+    | 'findAll'
+    | 'findOne'
+    | 'createPdf'
+    | 'create'
+    | 'update'
+    | 'returnToStock'
+    | 'markSold',
     jest.Mock
   >;
 
@@ -22,6 +28,7 @@ describe('ProformasController', () => {
       create: jest.fn(),
       update: jest.fn(),
       returnToStock: jest.fn(),
+      markSold: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -85,8 +92,14 @@ describe('ProformasController', () => {
     expect(service.returnToStock).toHaveBeenCalledWith(40, user);
   });
 
+  it('should mark a proforma as sold', async () => {
+    await controller.markSold(40, user);
+
+    expect(service.markSold).toHaveBeenCalledWith(40, user);
+  });
+
   describe('who can do what', () => {
-    it.each(['update', 'returnToStock'] as const)(
+    it.each(['update', 'returnToStock', 'markSold'] as const)(
       'should let only admins call %s',
       (method) => {
         expect(rolesOf(ProformasController.prototype[method])).toEqual(ADMINS);

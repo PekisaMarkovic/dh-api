@@ -8,7 +8,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, ILike, In, Repository } from 'typeorm';
+import {
+  EntityManager,
+  FindOptionsWhere,
+  ILike,
+  In,
+  Repository,
+} from 'typeorm';
 import { Proforma } from '@/proformas/entities/proforma.entity';
 import { ProformaItem } from '@/proformas/entities/proforma-item.entity';
 import { Drink } from '@/drinks/entities/drink.entity';
@@ -329,21 +335,7 @@ export class ProformasService {
    */
   async returnToStock(proformaId: number, user: User) {
     await this.proformaRepository.manager.transaction(async (manager) => {
-      // lock the proforma so it can not be returned twice at the same time
-      const proforma = await manager.findOne(Proforma, {
-        where: { proformaId },
-        lock: { mode: 'pessimistic_write' },
-      });
-
-      if (!proforma) {
-        throw new NotFoundException('Proforma not found');
-      }
-
-      this.companiesService.assertCanAccess(user, proforma.companyId);
-
-      if (proforma.status === ProformaStatusEnums.RETURNED) {
-        throw new ConflictException('Proforma is already returned to stock');
-      }
+      await this.lockActive(manager, proformaId, user);
 
       const items = await manager.find(ProformaItem, { where: { proformaId } });
 
@@ -370,6 +362,54 @@ export class ProformasService {
     });
 
     return this.findOne(proformaId, user);
+  }
+
+  /**
+   * Marks an active proforma as sold, the drinks stay off the stock.
+   */
+  async markSold(proformaId: number, user: User) {
+    await this.proformaRepository.manager.transaction(async (manager) => {
+      await this.lockActive(manager, proformaId, user);
+
+      await manager.update(
+        Proforma,
+        { proformaId },
+        {
+          status: ProformaStatusEnums.SOLD,
+          soldAt: new Date(),
+          soldById: user.userId,
+        },
+      );
+    });
+
+    return this.findOne(proformaId, user);
+  }
+
+  /**
+   * Locks the proforma so it can not be returned or sold twice at the same time.
+   * @throws ConflictException if it is already returned or sold
+   */
+  private async lockActive(
+    manager: EntityManager,
+    proformaId: number,
+    user: User,
+  ) {
+    const proforma = await manager.findOne(Proforma, {
+      where: { proformaId },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    if (!proforma) {
+      throw new NotFoundException('Proforma not found');
+    }
+
+    this.companiesService.assertCanAccess(user, proforma.companyId);
+
+    if (proforma.status !== ProformaStatusEnums.ACTIVE) {
+      throw new ConflictException(`Proforma is already ${proforma.status}`);
+    }
+
+    return proforma;
   }
 
   /**

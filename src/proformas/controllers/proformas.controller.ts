@@ -87,6 +87,18 @@ export class ProformasController {
     return this.proformasService.returnToStock(proformaId, user);
   }
 
+  @Post(':proformaId/sell')
+  @Roles(ClientRoleEnums.SUPER_ADMIN, ClientRoleEnums.ADMIN)
+  @ApiOperation({
+    summary: 'Mark an active proforma as sold, the drinks stay off the stock',
+  })
+  markSold(
+    @Param('proformaId', ParseIntPipe) proformaId: number,
+    @CurrentUser() user: User,
+  ) {
+    return this.proformasService.markSold(proformaId, user);
+  }
+
   @Post()
   @ApiOperation({
     summary: 'Create a proforma from drinks of one warehouse',
