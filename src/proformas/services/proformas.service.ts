@@ -365,9 +365,9 @@ export class ProformasService {
   }
 
   /**
-   * Marks an active proforma as sold, the drinks stay off the stock.
+   * Marks an active proforma as paid, the drinks stay off the stock.
    */
-  async markSold(proformaId: number, user: User) {
+  async markPaid(proformaId: number, user: User) {
     await this.proformaRepository.manager.transaction(async (manager) => {
       await this.lockActive(manager, proformaId, user);
 
@@ -375,9 +375,9 @@ export class ProformasService {
         Proforma,
         { proformaId },
         {
-          status: ProformaStatusEnums.SOLD,
-          soldAt: new Date(),
-          soldById: user.userId,
+          status: ProformaStatusEnums.PAID,
+          paidAt: new Date(),
+          paidById: user.userId,
         },
       );
     });
@@ -386,8 +386,8 @@ export class ProformasService {
   }
 
   /**
-   * Locks the proforma so it can not be returned or sold twice at the same time.
-   * @throws ConflictException if it is already returned or sold
+   * Locks the proforma so it can not be returned or paid twice at the same time.
+   * @throws ConflictException if it is already returned or paid
    */
   private async lockActive(
     manager: EntityManager,

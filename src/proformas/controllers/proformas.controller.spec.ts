@@ -14,7 +14,7 @@ describe('ProformasController', () => {
     | 'create'
     | 'update'
     | 'returnToStock'
-    | 'markSold',
+    | 'markPaid',
     jest.Mock
   >;
 
@@ -28,7 +28,7 @@ describe('ProformasController', () => {
       create: jest.fn(),
       update: jest.fn(),
       returnToStock: jest.fn(),
-      markSold: jest.fn(),
+      markPaid: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -92,14 +92,14 @@ describe('ProformasController', () => {
     expect(service.returnToStock).toHaveBeenCalledWith(40, user);
   });
 
-  it('should mark a proforma as sold', async () => {
-    await controller.markSold(40, user);
+  it('should mark a proforma as paid', async () => {
+    await controller.markPaid(40, user);
 
-    expect(service.markSold).toHaveBeenCalledWith(40, user);
+    expect(service.markPaid).toHaveBeenCalledWith(40, user);
   });
 
   describe('who can do what', () => {
-    it.each(['update', 'returnToStock', 'markSold'] as const)(
+    it.each(['update', 'returnToStock', 'markPaid'] as const)(
       'should let only admins call %s',
       (method) => {
         expect(rolesOf(ProformasController.prototype[method])).toEqual(ADMINS);

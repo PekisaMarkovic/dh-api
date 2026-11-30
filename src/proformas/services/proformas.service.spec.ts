@@ -729,14 +729,14 @@ describe('ProformasService', () => {
       expect(manager.increment).not.toHaveBeenCalled();
     });
 
-    it('should not put a sold proforma back on the stock', async () => {
+    it('should not put a paid proforma back on the stock', async () => {
       manager.findOne.mockResolvedValue({
         ...active,
-        status: ProformaStatusEnums.SOLD,
+        status: ProformaStatusEnums.PAID,
       });
 
       await expect(service.returnToStock(40, user)).rejects.toThrow(
-        new ConflictException('Proforma is already sold'),
+        new ConflictException('Proforma is already paid'),
       );
       expect(manager.increment).not.toHaveBeenCalled();
     });
@@ -780,7 +780,7 @@ describe('ProformasService', () => {
     });
   });
 
-  describe('markSold', () => {
+  describe('markPaid', () => {
     const active = {
       proformaId: 40,
       companyId: 1,
@@ -791,16 +791,16 @@ describe('ProformasService', () => {
       manager.findOne.mockResolvedValue(active);
     });
 
-    it('should mark the proforma as sold, by whom and when, without touching the stock', async () => {
-      const result = await service.markSold(40, user);
+    it('should mark the proforma as paid, by whom and when, without touching the stock', async () => {
+      const result = await service.markPaid(40, user);
 
       expect(manager.update).toHaveBeenCalledWith(
         Proforma,
         { proformaId: 40 },
         {
-          status: ProformaStatusEnums.SOLD,
-          soldAt: expect.any(Date),
-          soldById: 7,
+          status: ProformaStatusEnums.PAID,
+          paidAt: expect.any(Date),
+          paidById: 7,
         },
       );
       expect(manager.increment).not.toHaveBeenCalled();
@@ -813,7 +813,7 @@ describe('ProformasService', () => {
         status: ProformaStatusEnums.RETURNED,
       });
 
-      await expect(service.markSold(40, user)).rejects.toThrow(
+      await expect(service.markPaid(40, user)).rejects.toThrow(
         new ConflictException('Proforma is already returned'),
       );
       expect(manager.update).not.toHaveBeenCalled();

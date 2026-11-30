@@ -34,6 +34,7 @@ import { ClientContactedBy } from '@/clients/entities/client-contacted-by.entity
 import { ClientsModule } from '@/clients/clients.module';
 import { Image } from '@/storage/entities/image.entity';
 import { ProformasModule } from '@/proformas/proformas.module';
+import { StatisticsModule } from '@/statistics/statistics.module';
 import { Proforma } from '@/proformas/entities/proforma.entity';
 import { ProformaItem } from '@/proformas/entities/proforma-item.entity';
 import { SeederModule } from '@/seeder/seeder.module';
@@ -104,6 +105,7 @@ import { PurchaseImportModule } from '@/purchase-import/purchase-import.module';
     ClientsModule,
     CustomersModule,
     ProformasModule,
+    StatisticsModule,
     StockAlertsModule,
     PurchaseImportModule,
     SeederModule,

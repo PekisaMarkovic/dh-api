@@ -79,12 +79,12 @@ export class Proforma extends AuditEntity {
   returnedById: number | null;
 
   @ApiProperty({ nullable: true })
-  @Column({ type: 'timestamp', name: 'sold_at', nullable: true })
-  soldAt: Date | null;
+  @Column({ type: 'timestamp', name: 'paid_at', nullable: true })
+  paidAt: Date | null;
 
   @ApiProperty({ nullable: true })
-  @Column({ name: 'sold_by_id', nullable: true })
-  soldById: number | null;
+  @Column({ name: 'paid_by_id', nullable: true })
+  paidById: number | null;
 
   @ApiProperty({ description: 'Sum of all item totals' })
   @Column({

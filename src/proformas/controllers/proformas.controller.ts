@@ -87,16 +87,16 @@ export class ProformasController {
     return this.proformasService.returnToStock(proformaId, user);
   }
 
-  @Post(':proformaId/sell')
+  @Post(':proformaId/pay')
   @Roles(ClientRoleEnums.SUPER_ADMIN, ClientRoleEnums.ADMIN)
   @ApiOperation({
-    summary: 'Mark an active proforma as sold, the drinks stay off the stock',
+    summary: 'Mark an active proforma as paid, the drinks stay off the stock',
   })
-  markSold(
+  markPaid(
     @Param('proformaId', ParseIntPipe) proformaId: number,
     @CurrentUser() user: User,
   ) {
-    return this.proformasService.markSold(proformaId, user);
+    return this.proformasService.markPaid(proformaId, user);
   }
 
   @Post()

@@ -3,6 +3,6 @@ export enum ProformaStatusEnums {
   ACTIVE = 'active',
   // the drinks were put back on the stock
   RETURNED = 'returned',
-  // the drinks were sold, they stay off the stock
-  SOLD = 'sold',
+  // the buyer paid, the drinks stay off the stock
+  PAID = 'paid',
 }

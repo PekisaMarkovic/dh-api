@@ -29,7 +29,7 @@ export class CustomersService {
 
   /**
    * A page of the customers of the company of the user, sorted by name,
-   * with the amount in active proformas and the amount of the sold ones (paid)
+   * with the amount in active proformas and the amount of the paid ones
    */
   async findAll(user: User, query: PaginationQueryDto) {
     const pattern = toLikePattern(query.search);
@@ -56,13 +56,13 @@ export class CustomersService {
               'inProformas',
             )
             .addSelect(
-              'COALESCE(SUM(p.total) FILTER (WHERE p.status = :sold), 0)',
+              'COALESCE(SUM(p.total) FILTER (WHERE p.status = :paid), 0)',
               'paid',
             )
             .where('p.customerId IN (:...ids)', { ids })
             .setParameters({
               active: ProformaStatusEnums.ACTIVE,
-              sold: ProformaStatusEnums.SOLD,
+              paid: ProformaStatusEnums.PAID,
             })
             .groupBy('p.customerId')
             .getRawMany()
