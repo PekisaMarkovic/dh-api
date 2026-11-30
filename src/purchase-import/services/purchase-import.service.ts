@@ -16,11 +16,34 @@ import { WarehousesService } from '@/warehouses/services/warehouses.service';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { AiService } from '@/ai/ai.service';
 import { AI_MODEL } from '@/ai/ai.constants';
+import { statusOf } from '@/ai/helpers/limits.helpers';
 import { findBestMatch } from '@/purchase-import/helpers/match.helpers';
 import { ApplyPurchaseDto } from '@/purchase-import/dto/purchase-import.dto';
 import { PurchaseImport } from '@/purchase-import/entities/purchase-import.entity';
 import { PurchaseImportItem } from '@/purchase-import/entities/purchase-import-item.entity';
 import { PurchaseImportStatusEnums } from '@/purchase-import/enums/purchase-import-status.enum';
+
+/**
+ * Why the AI failed, to be saved with the import: the message, the real reason
+ * under it (with the HTTP status of the AI) and the answer of the AI when there was one
+ */
+export const describeAiFailure = (error: unknown) => {
+  const cause = (error as { cause?: unknown } | null)?.cause;
+  const text = (value: unknown) =>
+    value instanceof Error ? value.message : String(value);
+  const status = statusOf(cause);
+  const reason = cause
+    ? ` - ${status ? `[${status}] ` : ''}${text(cause)}`
+    : '';
+  const rawText = ((cause ?? error) as { rawText?: unknown })?.rawText;
+
+  return {
+    errorMessage: `${text(error)}${reason}`.slice(0, 2000),
+    // the answer of the AI that could not be read, cut so a huge answer does not fill the table
+    aiResponse:
+      typeof rawText === 'string' ? { text: rawText.slice(0, 20000) } : null,
+  };
+};
 
 const ALLOWED_TYPES = [
   'image/jpeg',
@@ -122,10 +145,7 @@ export class PurchaseImportService {
       await this.importRepository.update(record.purchaseImportId, {
         status: PurchaseImportStatusEnums.FAILED,
         durationMs: Date.now() - startedAt,
-        errorMessage: (error instanceof Error
-          ? error.message
-          : String(error)
-        ).slice(0, 2000),
+        ...describeAiFailure(error),
       });
 
       throw error;

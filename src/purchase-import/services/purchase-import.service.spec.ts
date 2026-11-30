@@ -288,6 +288,30 @@ describe('PurchaseImportService', () => {
       expect(itemRepository.save).not.toHaveBeenCalled();
     });
 
+    it('should save the real reason and the answer of the AI under the error', async () => {
+      const cause = Object.assign(
+        new Error('The AI did not answer with JSON'),
+        {
+          status: 400,
+          rawText: 'Sorry, I can not read this',
+        },
+      );
+      aiService.extractPurchaseItems.mockRejectedValue(
+        new BadGatewayException('The document could not be read', { cause }),
+      );
+
+      await expect(service.parse(5, file, user)).rejects.toThrow();
+
+      expect(importRepository.update).toHaveBeenCalledWith(
+        10,
+        expect.objectContaining({
+          errorMessage:
+            'The document could not be read - [400] The AI did not answer with JSON',
+          aiResponse: { text: 'Sorry, I can not read this' },
+        }),
+      );
+    });
+
     it('should cut a very long error message', async () => {
       aiService.extractPurchaseItems.mockRejectedValue(
         new Error('x'.repeat(5000)),

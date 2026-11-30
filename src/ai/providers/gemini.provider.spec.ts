@@ -130,7 +130,9 @@ describe('GeminiProvider', () => {
   it('should throw when the model does not send JSON, so it is not taken for an empty document', async () => {
     generateContent.mockResolvedValue({ text: 'Sorry, I can not read this' });
 
-    await expect(provider.extractPurchaseItems(file, drinks)).rejects.toThrow();
+    await expect(
+      provider.extractPurchaseItems(file, drinks),
+    ).rejects.toMatchObject({ rawText: 'Sorry, I can not read this' });
   });
 
   it('should throw when the answer was cut, so no line is lost without a word', async () => {

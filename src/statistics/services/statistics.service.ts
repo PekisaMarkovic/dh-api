@@ -18,8 +18,8 @@ export class StatisticsService {
 
   /**
    * What was issued, paid and is still to be paid (active) in the proformas made
-   * between the two days, and the 5 buyers that owe the most now
-   * (all active proformas, those without a buyer name are skipped).
+   * between the two days, and the 5 customers (from the customers table) that owe
+   * the most now: all their active proformas, a buyer typed by hand is skipped.
    * The totals include VAT.
    */
   async getProformaStats(user: User, { from, to }: DateRangeQueryDto) {
@@ -47,15 +47,18 @@ export class StatisticsService {
         .setParameters({ active, paidStatus })
         .getRawOne();
 
-    const debtors: { name: string; amount: string }[] =
+    const debtors: { customerId: number; name: string; amount: string }[] =
       await this.proformaRepository
         .createQueryBuilder('p')
-        .select('p.customerName', 'name')
+        // the name as it is now, a deleted customer is left out
+        .innerJoin('p.customer', 'c')
+        .select('c.customerId', 'customerId')
+        .addSelect('c.name', 'name')
         .addSelect('SUM(p.total)', 'amount')
         .where('p.companyId = :companyId', { companyId })
         .andWhere('p.status = :active', { active })
-        .andWhere("TRIM(COALESCE(p.customerName, '')) <> ''")
-        .groupBy('p.customerName')
+        .groupBy('c.customerId')
+        .addGroupBy('c.name')
         .orderBy('amount', 'DESC')
         .limit(5)
         .getRawMany();
@@ -69,6 +72,7 @@ export class StatisticsService {
       paid,
       unpaid,
       topDebtors: debtors.map((row) => ({
+        customerId: Number(row.customerId),
         name: row.name,
         amount: Number(row.amount),
       })),

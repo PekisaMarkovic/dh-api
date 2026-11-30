@@ -10,6 +10,10 @@ import {
   PurchaseItem,
 } from '@/ai/ai.types';
 
+/** The answer of the AI goes with the error, so a failed document can be checked later */
+const withRawText = (error: Error, rawText: string | undefined) =>
+  Object.assign(error, { rawText });
+
 export class GeminiProvider implements AiProvider {
   private readonly client: GoogleGenAI;
 
@@ -70,15 +74,28 @@ export class GeminiProvider implements AiProvider {
     // anything but STOP is a cut answer (too long, blocked): some lines would be missing without a word
     const reason = response.candidates?.[0]?.finishReason;
     if (reason && reason !== FinishReason.STOP) {
-      throw new Error(`The AI did not finish the answer (${reason})`);
+      throw withRawText(
+        new Error(`The AI did not finish the answer (${reason})`),
+        response.text,
+      );
     }
 
-    const parsed = JSON.parse(response.text ?? '{"items":[]}') as {
+    let parsed: {
       buyerName?: string;
       documentType?: string;
       documentNumber?: string;
       items: PurchaseItem[];
     };
+    try {
+      parsed = JSON.parse(response.text ?? '{"items":[]}') as typeof parsed;
+    } catch (error) {
+      throw withRawText(
+        new Error(
+          `The AI did not answer with JSON (${error instanceof Error ? error.message : String(error)})`,
+        ),
+        response.text,
+      );
+    }
 
     return {
       title: composeTitle(parsed),

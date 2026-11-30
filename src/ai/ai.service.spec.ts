@@ -144,10 +144,22 @@ describe('AiService', () => {
     it('should throw BadGatewayException without a retry for any other error', async () => {
       extractPurchaseItems.mockRejectedValue(new Error('not a json'));
 
-      await expect(service.extractPurchaseItems(file, drinks)).rejects.toThrow(
-        new BadGatewayException('The document could not be read'),
-      );
+      await expect(
+        service.extractPurchaseItems(file, drinks),
+      ).rejects.toMatchObject({
+        constructor: BadGatewayException,
+        message: 'The document could not be read',
+      });
       expect(extractPurchaseItems).toHaveBeenCalledTimes(1);
+    });
+
+    it('should keep the real error as the cause, so it can be saved', async () => {
+      const error = new Error('not a json');
+      extractPurchaseItems.mockRejectedValue(error);
+
+      await expect(
+        service.extractPurchaseItems(file, drinks),
+      ).rejects.toMatchObject({ cause: error });
     });
   });
 });

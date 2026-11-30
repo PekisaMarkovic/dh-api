@@ -22,6 +22,8 @@ describe('StatisticsService', () => {
       'andWhere',
       'setParameters',
       'groupBy',
+      'addGroupBy',
+      'innerJoin',
       'orderBy',
       'limit',
     ]) {
@@ -47,7 +49,9 @@ describe('StatisticsService', () => {
     it('should add paid and unpaid into issued and turn the sums into numbers', async () => {
       // Postgres returns sums as strings
       qb.getRawOne.mockResolvedValue({ paid: '0.10', unpaid: '0.20' });
-      qb.getRawMany.mockResolvedValue([{ name: 'ZURKA', amount: '150.50' }]);
+      qb.getRawMany.mockResolvedValue([
+        { customerId: 9, name: 'ZURKA', amount: '150.50' },
+      ]);
 
       const result = await service.getProformaStats(user, range);
 
@@ -55,7 +59,7 @@ describe('StatisticsService', () => {
         issued: 0.3,
         paid: 0.1,
         unpaid: 0.2,
-        topDebtors: [{ name: 'ZURKA', amount: 150.5 }],
+        topDebtors: [{ customerId: 9, name: 'ZURKA', amount: 150.5 }],
       });
     });
 
@@ -71,12 +75,10 @@ describe('StatisticsService', () => {
       );
     });
 
-    it('should skip the proformas without a buyer name in the top 5 debtors', async () => {
+    it('should take only the customers from the table as the top 5 debtors', async () => {
       await service.getProformaStats(user, range);
 
-      expect(qb.andWhere).toHaveBeenCalledWith(
-        "TRIM(COALESCE(p.customerName, '')) <> ''",
-      );
+      expect(qb.innerJoin).toHaveBeenCalledWith('p.customer', 'c');
       expect(qb.limit).toHaveBeenCalledWith(5);
     });
 

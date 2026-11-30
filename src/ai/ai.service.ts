@@ -69,10 +69,14 @@ export class AiService {
             // no quota or a wrong key, nothing the user can fix
             throw new ServiceUnavailableException(
               'The document reader is not available, contact the administrator',
+              { cause: error },
             );
           }
 
-          throw new BadGatewayException('The document could not be read');
+          // the cause keeps the real reason, it is saved with the failed import
+          throw new BadGatewayException('The document could not be read', {
+            cause: error,
+          });
         }
       }
     });
