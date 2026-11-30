@@ -6,12 +6,20 @@ import { User } from '@/users/entities/user.entity';
 
 describe('StatisticsController', () => {
   let controller: StatisticsController;
-  let service: { getProformaStats: jest.Mock };
+  let service: Record<
+    'getProformaStats' | 'getSalesTrend' | 'getTopDrinks' | 'getLowStock',
+    jest.Mock
+  >;
 
   const user = { userId: 7, companyId: 1 } as User;
 
   beforeEach(async () => {
-    service = { getProformaStats: jest.fn() };
+    service = {
+      getProformaStats: jest.fn(),
+      getSalesTrend: jest.fn(),
+      getTopDrinks: jest.fn(),
+      getLowStock: jest.fn(),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [StatisticsController],
@@ -29,9 +37,29 @@ describe('StatisticsController', () => {
     expect(service.getProformaStats).toHaveBeenCalledWith(user, query);
   });
 
-  it('should let every logged in user see the stats', () => {
-    expect(
-      rolesOf(StatisticsController.prototype.getProformaStats),
-    ).toBeUndefined();
+  it.each(['getSalesTrend', 'getTopDrinks'] as const)(
+    '%s should pass the user and the days',
+    async (method) => {
+      const query = { from: '2026-10-01', to: '2026-10-31' };
+
+      await controller[method](user, query);
+
+      expect(service[method]).toHaveBeenCalledWith(user, query);
+    },
+  );
+
+  it('should return the low drinks of the user', async () => {
+    await controller.getLowStock(user);
+
+    expect(service.getLowStock).toHaveBeenCalledWith(user);
+  });
+
+  it.each([
+    'getProformaStats',
+    'getSalesTrend',
+    'getTopDrinks',
+    'getLowStock',
+  ] as const)('should let every logged in user call %s', (method) => {
+    expect(rolesOf(StatisticsController.prototype[method])).toBeUndefined();
   });
 });

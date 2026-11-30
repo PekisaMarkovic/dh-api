@@ -15,5 +15,6 @@ import { MailerModule } from '@/mailer/mailer.module';
   ],
   controllers: [StockAlertsController],
   providers: [StockAlertsService],
+  exports: [StockAlertsService],
 })
 export class StockAlertsModule {}

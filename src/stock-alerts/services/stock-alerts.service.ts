@@ -79,6 +79,41 @@ export class StockAlertsService {
    * No email when nothing is low.
    */
   async sendDigest(companyId: number): Promise<StockDigestResult> {
+    const { critical, warning } = await this.findLowStock(companyId);
+
+    if (!critical.length && !warning.length) {
+      return { critical: 0, warning: 0, recipients: 0 };
+    }
+
+    const users = await this.companiesService.findUsers(companyId);
+    const recipients = users
+      .filter((user) => !!user.email)
+      .map((user) => ({
+        address: user.email,
+        name: `${user.firstName} ${user.lastName}`.trim(),
+        language: user.language,
+      }));
+
+    const sent = recipients.length
+      ? await this.mailerService.sendStockDigestMail({
+          recipients,
+          critical,
+          warning,
+        })
+      : 0;
+
+    return {
+      critical: critical.length,
+      warning: warning.length,
+      recipients: sent,
+    };
+  }
+
+  /**
+   * The drinks of the company that are low right now, the emptiest first:
+   * critical (has to be bought again, red) and warning (orange)
+   */
+  async findLowStock(companyId: number) {
     const drinks = await this.drinkRepository.find({
       where: { companyId },
       relations: ['warehouse'],
@@ -112,31 +147,6 @@ export class StockAlertsService {
     critical.sort(emptiestFirst);
     warning.sort(emptiestFirst);
 
-    if (!critical.length && !warning.length) {
-      return { critical: 0, warning: 0, recipients: 0 };
-    }
-
-    const users = await this.companiesService.findUsers(companyId);
-    const recipients = users
-      .filter((user) => !!user.email)
-      .map((user) => ({
-        address: user.email,
-        name: `${user.firstName} ${user.lastName}`.trim(),
-        language: user.language,
-      }));
-
-    const sent = recipients.length
-      ? await this.mailerService.sendStockDigestMail({
-          recipients,
-          critical,
-          warning,
-        })
-      : 0;
-
-    return {
-      critical: critical.length,
-      warning: warning.length,
-      recipients: sent,
-    };
+    return { critical, warning };
   }
 }

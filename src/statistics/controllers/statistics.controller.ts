@@ -22,4 +22,29 @@ export class StatisticsController {
   ) {
     return this.statisticsService.getProformaStats(user, query);
   }
+
+  @Get('sales-trend')
+  @ApiOperation({
+    summary:
+      'Issued and paid per day (week or month for long periods) and the issued amount of the period before',
+  })
+  getSalesTrend(@CurrentUser() user: User, @Query() query: DateRangeQueryDto) {
+    return this.statisticsService.getSalesTrend(user, query);
+  }
+
+  @Get('top-drinks')
+  @ApiOperation({
+    summary: 'The 10 drinks that brought the most money between two days',
+  })
+  getTopDrinks(@CurrentUser() user: User, @Query() query: DateRangeQueryDto) {
+    return this.statisticsService.getTopDrinks(user, query);
+  }
+
+  @Get('low-stock')
+  @ApiOperation({
+    summary: 'The drinks that are low right now: critical (red) and warning',
+  })
+  getLowStock(@CurrentUser() user: User) {
+    return this.statisticsService.getLowStock(user);
+  }
 }
