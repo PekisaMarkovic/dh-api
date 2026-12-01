@@ -24,6 +24,7 @@ import { CustomersService } from '@/customers/services/customers.service';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { ProformaStatusEnums } from '@/proformas/enums/proforma-status.enum';
 import { PdfService } from '@/pdf/services/pdf.service';
+import { NotificationsService } from '@/notifications/services/notifications.service';
 import { PaginationQueryDto } from '@/common/dto/pagination-query.dto';
 import { toLikePattern } from '@/common/helpers';
 import {
@@ -52,6 +53,7 @@ export class ProformasService {
     private readonly customersService: CustomersService,
     private readonly companiesService: CompaniesService,
     private readonly pdfService: PdfService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   /**
@@ -76,8 +78,8 @@ export class ProformasService {
       throw new BadRequestException('Each drink can be added only once');
     }
 
-    const saved = await this.proformaRepository.manager.transaction(
-      async (manager) => {
+    const { saved, stockChanges } =
+      await this.proformaRepository.manager.transaction(async (manager) => {
         // lock the drinks, so two proformas at the same time can not sell the same stock
         const drinks = await manager.find(Drink, {
           where: { drinkId: In(drinkIds), warehouseId: warehouse.warehouseId },
@@ -101,7 +103,7 @@ export class ProformasService {
           );
         }
 
-        return manager.save(
+        const saved = await manager.save(
           manager.create(Proforma, {
             companyId: warehouse.companyId,
             warehouseId: warehouse.warehouseId,
@@ -113,7 +115,19 @@ export class ProformasService {
             items,
           }),
         );
-      },
+        const stockChanges = dto.items.map((line) => {
+          const drink = drinkById.get(line.drinkId)!;
+
+          return { drink, quantityAfter: drink.quantity - line.quantity };
+        });
+
+        return { saved, stockChanges };
+      });
+
+    // after the commit, a failed transaction reports nothing
+    await this.notificationsService.notifyStockDrops(
+      warehouse.companyId,
+      stockChanges,
     );
 
     return this.findOne(saved.proformaId, user);
@@ -177,85 +191,103 @@ export class ProformasService {
       ? await this.customersService.findOne(dto.customerId, user)
       : null;
 
-    await this.proformaRepository.manager.transaction(async (manager) => {
-      // lock the proforma so it can not be changed and returned at the same time
-      const proforma = await manager.findOne(Proforma, {
-        where: { proformaId },
-        lock: { mode: 'pessimistic_write' },
+    const { companyId, stockChanges } =
+      await this.proformaRepository.manager.transaction(async (manager) => {
+        // lock the proforma so it can not be changed and returned at the same time
+        const proforma = await manager.findOne(Proforma, {
+          where: { proformaId },
+          lock: { mode: 'pessimistic_write' },
+        });
+
+        if (!proforma) {
+          throw new NotFoundException('Proforma not found');
+        }
+
+        this.companiesService.assertCanAccess(user, proforma.companyId);
+
+        if (proforma.status !== ProformaStatusEnums.ACTIVE) {
+          throw new ConflictException('Only an active proforma can be changed');
+        }
+
+        const oldItems = await manager.find(ProformaItem, {
+          where: { proformaId },
+        });
+
+        // lock the old and the new drinks, in the same order as create() does
+        const lockIds = [
+          ...new Set([
+            ...drinkIds,
+            ...oldItems.flatMap((item) =>
+              item.drinkId === null ? [] : [item.drinkId],
+            ),
+          ]),
+        ];
+        const drinks = await manager.find(Drink, {
+          where: { drinkId: In(lockIds), warehouseId: proforma.warehouseId },
+          order: { drinkId: 'ASC' },
+          loadEagerRelations: false,
+          lock: { mode: 'pessimistic_write' },
+        });
+        const drinkById = new Map(
+          drinks.map((drink) => [drink.drinkId, drink]),
+        );
+
+        const { items, totalCents } = this.buildItems(dto.items, drinkById);
+
+        // stock change per drink: what was sold before minus what is sold now
+        const delta = new Map<number, number>();
+
+        for (const item of oldItems) {
+          if (item.drinkId === null) continue;
+          delta.set(
+            item.drinkId,
+            (delta.get(item.drinkId) ?? 0) + item.quantity,
+          );
+        }
+
+        for (const line of dto.items) {
+          delta.set(
+            line.drinkId,
+            (delta.get(line.drinkId) ?? 0) - line.quantity,
+          );
+        }
+
+        const stockChanges: { drink: Drink; quantityAfter: number }[] = [];
+
+        for (const [drinkId, change] of delta) {
+          const drink = drinkById.get(drinkId);
+
+          // a drink that was deleted in the meantime has nothing to correct
+          if (change === 0 || !drink) continue;
+
+          await manager.increment(Drink, { drinkId }, 'quantity', change);
+          stockChanges.push({ drink, quantityAfter: drink.quantity + change });
+        }
+
+        await manager.delete(ProformaItem, { proformaId });
+        await manager.save(
+          items.map((item) => Object.assign(item, { proformaId })),
+        );
+
+        const customerPatch =
+          dto.customerId === undefined && dto.customerName === undefined
+            ? {}
+            : {
+                customerId: customer?.customerId ?? null,
+                customerName:
+                  customer?.name ?? (dto.customerName?.trim() || null),
+              };
+
+        await manager.update(
+          Proforma,
+          { proformaId },
+          { ...customerPatch, total: fromCents(totalCents) },
+        );
+
+        return { companyId: proforma.companyId, stockChanges };
       });
 
-      if (!proforma) {
-        throw new NotFoundException('Proforma not found');
-      }
-
-      this.companiesService.assertCanAccess(user, proforma.companyId);
-
-      if (proforma.status !== ProformaStatusEnums.ACTIVE) {
-        throw new ConflictException('Only an active proforma can be changed');
-      }
-
-      const oldItems = await manager.find(ProformaItem, {
-        where: { proformaId },
-      });
-
-      // lock the old and the new drinks, in the same order as create() does
-      const lockIds = [
-        ...new Set([
-          ...drinkIds,
-          ...oldItems.flatMap((item) =>
-            item.drinkId === null ? [] : [item.drinkId],
-          ),
-        ]),
-      ];
-      const drinks = await manager.find(Drink, {
-        where: { drinkId: In(lockIds), warehouseId: proforma.warehouseId },
-        order: { drinkId: 'ASC' },
-        loadEagerRelations: false,
-        lock: { mode: 'pessimistic_write' },
-      });
-      const drinkById = new Map(drinks.map((drink) => [drink.drinkId, drink]));
-
-      const { items, totalCents } = this.buildItems(dto.items, drinkById);
-
-      // stock change per drink: what was sold before minus what is sold now
-      const delta = new Map<number, number>();
-
-      for (const item of oldItems) {
-        if (item.drinkId === null) continue;
-        delta.set(item.drinkId, (delta.get(item.drinkId) ?? 0) + item.quantity);
-      }
-
-      for (const line of dto.items) {
-        delta.set(line.drinkId, (delta.get(line.drinkId) ?? 0) - line.quantity);
-      }
-
-      for (const [drinkId, change] of delta) {
-        // a drink that was deleted in the meantime has nothing to correct
-        if (change === 0 || !drinkById.has(drinkId)) continue;
-
-        await manager.increment(Drink, { drinkId }, 'quantity', change);
-      }
-
-      await manager.delete(ProformaItem, { proformaId });
-      await manager.save(
-        items.map((item) => Object.assign(item, { proformaId })),
-      );
-
-      const customerPatch =
-        dto.customerId === undefined && dto.customerName === undefined
-          ? {}
-          : {
-              customerId: customer?.customerId ?? null,
-              customerName:
-                customer?.name ?? (dto.customerName?.trim() || null),
-            };
-
-      await manager.update(
-        Proforma,
-        { proformaId },
-        { ...customerPatch, total: fromCents(totalCents) },
-      );
-    });
+    await this.notificationsService.notifyStockDrops(companyId, stockChanges);
 
     return this.findOne(proformaId, user);
   }

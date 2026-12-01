@@ -22,6 +22,8 @@ import { ApplyPurchaseDto } from '@/purchase-import/dto/purchase-import.dto';
 import { PurchaseImport } from '@/purchase-import/entities/purchase-import.entity';
 import { PurchaseImportItem } from '@/purchase-import/entities/purchase-import-item.entity';
 import { PurchaseImportStatusEnums } from '@/purchase-import/enums/purchase-import-status.enum';
+import { NotificationType } from '@/notifications/entities/notification.entity';
+import { NotificationsService } from '@/notifications/services/notifications.service';
 
 /**
  * Why the AI failed, to be saved with the import: the message, the real reason
@@ -64,6 +66,7 @@ export class PurchaseImportService {
     private readonly warehousesService: WarehousesService,
     private readonly companiesService: CompaniesService,
     private readonly aiService: AiService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   /**
@@ -131,6 +134,18 @@ export class PurchaseImportService {
         aiResponse: extraction.raw as object,
       });
 
+      // reading takes a while, the user may have left the page
+      await this.notificationsService.notifyCompany({
+        companyId: warehouse.companyId,
+        type: NotificationType.PURCHASE_PARSED,
+        entityId: record.purchaseImportId,
+        data: {
+          title: extraction.title || file.originalname,
+          lines: items.length,
+        },
+        onlyUserId: user.userId,
+      });
+
       return {
         purchaseImportId: record.purchaseImportId,
         items: items.map((item) => ({
@@ -146,6 +161,13 @@ export class PurchaseImportService {
         status: PurchaseImportStatusEnums.FAILED,
         durationMs: Date.now() - startedAt,
         ...describeAiFailure(error),
+      });
+      await this.notificationsService.notifyCompany({
+        companyId: warehouse.companyId,
+        type: NotificationType.PURCHASE_FAILED,
+        entityId: record.purchaseImportId,
+        data: { title: file.originalname },
+        onlyUserId: user.userId,
       });
 
       throw error;
@@ -175,63 +197,86 @@ export class PurchaseImportService {
       quantities.set(drinkId, (quantities.get(drinkId) ?? 0) + quantity);
     }
 
-    return this.importRepository.manager.transaction(async (manager) => {
-      const drinks = await manager.find(Drink, {
-        where: {
-          drinkId: In([...quantities.keys()]),
-          warehouseId: record.warehouseId,
-        },
-      });
+    const added = await this.importRepository.manager.transaction(
+      async (manager) => {
+        const drinks = await manager.find(Drink, {
+          where: {
+            drinkId: In([...quantities.keys()]),
+            warehouseId: record.warehouseId,
+          },
+        });
 
-      if (drinks.length !== quantities.size) {
-        throw new NotFoundException('A drink is not in this warehouse');
-      }
+        if (drinks.length !== quantities.size) {
+          throw new NotFoundException('A drink is not in this warehouse');
+        }
 
-      const lines = await manager.find(PurchaseImportItem, {
-        where: {
-          purchaseImportId: record.purchaseImportId,
-          purchaseImportItemId: In(
-            dto.items.map((item) => item.purchaseImportItemId),
-          ),
-        },
-      });
+        const lines = await manager.find(PurchaseImportItem, {
+          where: {
+            purchaseImportId: record.purchaseImportId,
+            purchaseImportItemId: In(
+              dto.items.map((item) => item.purchaseImportItemId),
+            ),
+          },
+        });
 
-      if (
-        lines.length !==
-        new Set(dto.items.map((i) => i.purchaseImportItemId)).size
-      ) {
-        throw new NotFoundException('A line is not of this document');
-      }
+        if (
+          lines.length !==
+          new Set(dto.items.map((i) => i.purchaseImportItemId)).size
+        ) {
+          throw new NotFoundException('A line is not of this document');
+        }
 
-      // a line is added only once, otherwise the stock would be counted twice
-      if (lines.some((line) => line.appliedDrinkId !== null)) {
-        throw new ConflictException('A line was already added to the stock');
-      }
+        // a line is added only once, otherwise the stock would be counted twice
+        if (lines.some((line) => line.appliedDrinkId !== null)) {
+          throw new ConflictException('A line was already added to the stock');
+        }
 
-      for (const drink of drinks) {
-        await manager.increment(
-          Drink,
-          { drinkId: drink.drinkId },
-          'quantity',
-          quantities.get(drink.drinkId)!,
-        );
-      }
+        for (const drink of drinks) {
+          await manager.increment(
+            Drink,
+            { drinkId: drink.drinkId },
+            'quantity',
+            quantities.get(drink.drinkId)!,
+          );
+        }
 
-      for (const item of dto.items) {
-        await manager.update(
-          PurchaseImportItem,
-          { purchaseImportItemId: item.purchaseImportItemId },
-          { appliedDrinkId: item.drinkId, appliedQuantity: item.quantity },
-        );
-      }
+        for (const item of dto.items) {
+          await manager.update(
+            PurchaseImportItem,
+            { purchaseImportItemId: item.purchaseImportItemId },
+            { appliedDrinkId: item.drinkId, appliedQuantity: item.quantity },
+          );
+        }
 
-      await manager.update(PurchaseImport, record.purchaseImportId, {
-        status: PurchaseImportStatusEnums.APPLIED,
-        appliedAt: new Date(),
-      });
+        await manager.update(PurchaseImport, record.purchaseImportId, {
+          status: PurchaseImportStatusEnums.APPLIED,
+          appliedAt: new Date(),
+        });
 
-      return { updated: drinks.length };
+        return drinks.map((drink) => ({
+          name: drink.name,
+          quantity: quantities.get(drink.drinkId)!,
+        }));
+      },
+    );
+
+    // after the commit: what was added, the biggest quantities first
+    added.sort((a, b) => b.quantity - a.quantity);
+    await this.notificationsService.notifyCompany({
+      companyId: record.companyId,
+      type: NotificationType.PURCHASE_APPLIED,
+      entityId: record.purchaseImportId,
+      data: {
+        title: record.title || record.fileName,
+        drinks: added.length,
+        units: added.reduce((sum, item) => sum + item.quantity, 0),
+        items: added
+          .slice(0, 5)
+          .map((item) => `${item.name} +${item.quantity}`),
+      },
     });
+
+    return { updated: added.length };
   }
 
   /** A page of the uploads of the company, newest first, searched by the title or the file name */

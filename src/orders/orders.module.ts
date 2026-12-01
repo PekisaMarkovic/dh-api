@@ -4,6 +4,7 @@ import { Client } from '@/clients/entities/client.entity';
 import { CompaniesModule } from '@/companies/companies.module';
 import { Drink } from '@/drinks/entities/drink.entity';
 import { MailerModule } from '@/mailer/mailer.module';
+import { NotificationsModule } from '@/notifications/notifications.module';
 import { OrdersController } from '@/orders/controllers/orders.controller';
 import { Order } from '@/orders/entities/order.entity';
 import { OrderItem } from '@/orders/entities/order-item.entity';
@@ -14,6 +15,7 @@ import { OrdersService } from '@/orders/services/orders.service';
     TypeOrmModule.forFeature([Order, OrderItem, Drink, Client]),
     CompaniesModule,
     MailerModule,
+    NotificationsModule,
   ],
   controllers: [OrdersController],
   providers: [OrdersService],

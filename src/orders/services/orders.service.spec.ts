@@ -10,6 +10,8 @@ import { Client } from '@/clients/entities/client.entity';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { Drink } from '@/drinks/entities/drink.entity';
 import { MailerService } from '@/mailer/services/mailer.service';
+import { NotificationType } from '@/notifications/entities/notification.entity';
+import { NotificationsService } from '@/notifications/services/notifications.service';
 import { CreateOrderDto } from '@/orders/dto/create-order.dto';
 import { Order } from '@/orders/entities/order.entity';
 import { OrderStatus } from '@/orders/order-status.enum';
@@ -36,6 +38,7 @@ describe('OrdersService', () => {
     sendOrderMails: jest.Mock;
     sendOrderCancelledMail: jest.Mock;
   };
+  let notificationsService: { notifyCompany: jest.Mock };
 
   const client = {
     clientId: 'abc',
@@ -85,6 +88,9 @@ describe('OrdersService', () => {
       sendOrderMails: jest.fn().mockResolvedValue(undefined),
       sendOrderCancelledMail: jest.fn().mockResolvedValue(undefined),
     };
+    notificationsService = {
+      notifyCompany: jest.fn().mockResolvedValue(undefined),
+    };
     (paginate as jest.Mock).mockReset().mockResolvedValue({ items: [] });
 
     const module: TestingModule = await Test.createTestingModule({
@@ -95,6 +101,7 @@ describe('OrdersService', () => {
         { provide: getRepositoryToken(Client), useValue: clientRepository },
         { provide: CompaniesService, useValue: companiesService },
         { provide: MailerService, useValue: mailerService },
+        { provide: NotificationsService, useValue: notificationsService },
       ],
     }).compile();
 
@@ -106,6 +113,12 @@ describe('OrdersService', () => {
       const result = await service.create(client, dto());
 
       expect(result).toEqual({ orderId: 12 });
+      expect(notificationsService.notifyCompany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: NotificationType.ORDER_NEW,
+          entityId: 12,
+        }),
+      );
       const saved = orderRepository.save.mock.calls[0][0];
       expect(saved).toEqual(
         expect.objectContaining({
@@ -305,6 +318,13 @@ describe('OrdersService', () => {
       );
 
       expect(result.cancelReason).toBe('Nema na stanju.');
+      expect(notificationsService.notifyCompany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          companyId: 4,
+          type: NotificationType.ORDER_CANCELLED,
+          exceptUserId: user.userId,
+        }),
+      );
       expect(mailerService.sendOrderCancelledMail).toHaveBeenCalledWith(
         expect.objectContaining({
           email: 'petar@example.com',

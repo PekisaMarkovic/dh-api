@@ -25,6 +25,7 @@ import { Category } from '@/categories/entities/category.entity';
 import { Order } from '@/orders/entities/order.entity';
 import { OrderItem } from '@/orders/entities/order-item.entity';
 import { OrdersModule } from '@/orders/orders.module';
+import { NotificationsModule } from '@/notifications/notifications.module';
 import { Client } from '@/clients/entities/client.entity';
 import { Page } from '@/clients/entities/page.entity';
 import { PageSection } from '@/clients/entities/page-section.entity';
@@ -45,6 +46,7 @@ import { ValidationToken } from '@/validation-token/entities/validation-token.en
 
 import { PurchaseImport } from '@/purchase-import/entities/purchase-import.entity';
 import { PurchaseImportItem } from '@/purchase-import/entities/purchase-import-item.entity';
+import { Notification } from '@/notifications/entities/notification.entity';
 import { PurchaseImportModule } from '@/purchase-import/purchase-import.module';
 
 @Module({
@@ -86,6 +88,7 @@ import { PurchaseImportModule } from '@/purchase-import/purchase-import.module';
           ProformaItem,
           PurchaseImport,
           PurchaseImportItem,
+          Notification,
         ],
         // the schema changes only through migrations (`pnpm migration:run`, also the pre-deploy command), an entity change never touches the database
         synchronize: false,
@@ -102,6 +105,7 @@ import { PurchaseImportModule } from '@/purchase-import/purchase-import.module';
     DrinksModule,
     CategoriesModule,
     OrdersModule,
+    NotificationsModule,
     ClientsModule,
     CustomersModule,
     ProformasModule,

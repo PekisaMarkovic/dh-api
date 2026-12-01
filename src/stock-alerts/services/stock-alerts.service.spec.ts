@@ -6,6 +6,8 @@ import { Company } from '@/companies/entities/company.entity';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { Drink } from '@/drinks/entities/drink.entity';
 import { MailerService } from '@/mailer/services/mailer.service';
+import { NotificationType } from '@/notifications/entities/notification.entity';
+import { NotificationsService } from '@/notifications/services/notifications.service';
 import { StockAlertsService } from '@/stock-alerts/services/stock-alerts.service';
 
 describe('StockAlertsService', () => {
@@ -15,6 +17,7 @@ describe('StockAlertsService', () => {
   let companiesService: { findUsers: jest.Mock };
   let mailerService: { sendStockDigestMail: jest.Mock };
   let configService: { get: jest.Mock };
+  let notificationsService: { notifyCompany: jest.Mock };
 
   // quantity, warning level, critical level
   const drink = (
@@ -57,6 +60,7 @@ describe('StockAlertsService', () => {
     companiesService = { findUsers: jest.fn().mockResolvedValue(users) };
     mailerService = { sendStockDigestMail: jest.fn().mockResolvedValue(2) };
     configService = { get: jest.fn() };
+    notificationsService = { notifyCompany: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -66,6 +70,7 @@ describe('StockAlertsService', () => {
         { provide: CompaniesService, useValue: companiesService },
         { provide: MailerService, useValue: mailerService },
         { provide: ConfigService, useValue: configService },
+        { provide: NotificationsService, useValue: notificationsService },
       ],
     }).compile();
 
@@ -205,6 +210,15 @@ describe('StockAlertsService', () => {
         'FANTA',
         'SPRITE',
       ]);
+      expect(notificationsService.notifyCompany).toHaveBeenCalledWith({
+        companyId: 1,
+        type: NotificationType.STOCK_LOW,
+        data: {
+          critical: 3,
+          warning: 0,
+          names: ['COCA COLA', 'FANTA', 'SPRITE'],
+        },
+      });
     });
 
     it('should send the mail only to the employees that have an email, with the name and the language', async () => {

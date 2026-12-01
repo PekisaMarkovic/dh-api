@@ -2,6 +2,7 @@ import { paginate } from 'nestjs-typeorm-paginate';
 import { PaginationQueryDto } from '@/common/dto/pagination-query.dto';
 import { toLikePattern } from '@/common/helpers';
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -20,6 +21,12 @@ import {
 } from '@/users/dto';
 import { User } from '@/users/entities/user.entity';
 import { LoginUser } from '@/users/interface/user';
+import { StorageService } from '@/storage/services/storage.service';
+import { ImagesService } from '@/storage/services/images.service';
+import { ImageOptimizerService } from '@/storage/services/image-optimizer.service';
+
+// a profile picture is shown small, no need to keep more
+const PROFILE_IMAGE_MAX_SIDE = 512;
 
 @Injectable()
 export class UsersService {
@@ -28,6 +35,9 @@ export class UsersService {
     private readonly userRepository: Repository<User>,
     @InjectRepository(Role)
     private readonly roleRepository: Repository<Role>,
+    private readonly storageService: StorageService,
+    private readonly imagesService: ImagesService,
+    private readonly imageOptimizer: ImageOptimizerService,
   ) {}
 
   /**
@@ -81,7 +91,8 @@ export class UsersService {
       .where('user.email = :email', { email })
       .leftJoinAndSelect('user.roles', 'role')
       .leftJoinAndSelect('role.permissions', 'rolePermission')
-      .leftJoinAndSelect('user.permissions', 'permission');
+      .leftJoinAndSelect('user.permissions', 'permission')
+      .leftJoinAndSelect('user.image', 'image');
 
     return query.getOne();
   }
@@ -161,6 +172,82 @@ export class UsersService {
         throw new ConflictException('Phone number is already used');
       }
       throw e;
+    }
+
+    return this.getUserByEmail(email);
+  }
+
+  /**
+   * Saves the profile picture as a WebP (at most 512x512) in
+   * `<production|local>/company-<name>-<id>/users/<userId>/<time>.webp`, the old one is deleted.
+   * @throws BadRequestException if the file is missing or the user has no company (the images belong to a company)
+   */
+  async setProfileImage(email: string, file: Express.Multer.File) {
+    if (!file?.buffer?.length) {
+      throw new BadRequestException('The image is missing.');
+    }
+
+    const user = await this.userRepository.findOne({
+      where: { email },
+      relations: { company: true, image: true },
+    });
+
+    if (!user) {
+      throw new NotFoundException();
+    }
+
+    if (!user.company) {
+      throw new BadRequestException(
+        'Only a user of a company can have a profile picture.',
+      );
+    }
+
+    const optimized = await this.imageOptimizer.toWebp(
+      file.buffer,
+      PROFILE_IMAGE_MAX_SIDE,
+    );
+    const old = user.image;
+
+    const image = await this.imagesService.create({
+      companyId: user.company.companyId,
+      folder: this.storageService.userFolder(user.company, user.userId),
+      image: optimized,
+      altText: `${user.firstName} ${user.lastName}`,
+    });
+
+    try {
+      await this.userRepository.update(
+        { userId: user.userId },
+        { imageId: image.imageId },
+      );
+    } catch (error) {
+      await this.imagesService.remove(image);
+      throw error;
+    }
+
+    if (old) {
+      await this.imagesService.remove(old);
+    }
+
+    return this.getUserByEmail(email);
+  }
+
+  async removeProfileImage(email: string) {
+    const user = await this.userRepository.findOne({
+      where: { email },
+      relations: { image: true },
+    });
+
+    if (!user) {
+      throw new NotFoundException();
+    }
+
+    if (user.image) {
+      await this.userRepository.update(
+        { userId: user.userId },
+        { imageId: null },
+      );
+      await this.imagesService.remove(user.image);
     }
 
     return this.getUserByEmail(email);

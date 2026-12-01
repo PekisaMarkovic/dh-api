@@ -3,6 +3,7 @@ import { Permission } from '../../auth/entities/permission.entity';
 import { DEFAULT_LANGUAGE, LanguageEnums } from '@/common/enums/language.enum';
 import { Company } from '@/companies/entities/company.entity';
 import { Role } from '../../auth/entities/role.entity';
+import { Image } from '@/storage/entities/image.entity';
 import {
   Column,
   Entity,
@@ -10,6 +11,7 @@ import {
   ManyToOne,
   JoinTable,
   ManyToMany,
+  OneToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
 
@@ -82,4 +84,18 @@ export class User {
   @ManyToOne(() => Company, (company) => company.users, { nullable: true })
   @JoinColumn({ name: 'company_id' })
   company?: Company;
+
+  @ApiProperty({ nullable: true, type: Number })
+  @Column({ name: 'image_id', type: 'int', nullable: true })
+  imageId: number | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: () => Image,
+    description:
+      'The profile picture (WebP) with its public `url`, null = none',
+  })
+  @OneToOne(() => Image, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'image_id' })
+  image?: Image | null;
 }

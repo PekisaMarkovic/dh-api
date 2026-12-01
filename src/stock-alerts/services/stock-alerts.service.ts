@@ -9,6 +9,8 @@ import { CompaniesService } from '@/companies/services/companies.service';
 import { MailerService } from '@/mailer/services/mailer.service';
 import { StockDigestItem } from '@/mailer/dto';
 import { getStockLevel } from '@/stock-alerts/stock.helpers';
+import { NotificationType } from '@/notifications/entities/notification.entity';
+import { NotificationsService } from '@/notifications/services/notifications.service';
 
 export type StockDigestResult = {
   critical: number;
@@ -33,6 +35,7 @@ export class StockAlertsService {
     private readonly companiesService: CompaniesService,
     private readonly mailerService: MailerService,
     private readonly configService: ConfigService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   @Cron('0 8 * * *', {
@@ -84,6 +87,17 @@ export class StockAlertsService {
     if (!critical.length && !warning.length) {
       return { critical: 0, warning: 0, recipients: 0 };
     }
+
+    // the same overview in the bell of the dashboard, with the emptiest drinks by name
+    await this.notificationsService.notifyCompany({
+      companyId,
+      type: NotificationType.STOCK_LOW,
+      data: {
+        critical: critical.length,
+        warning: warning.length,
+        names: [...critical, ...warning].slice(0, 3).map((item) => item.name),
+      },
+    });
 
     const users = await this.companiesService.findUsers(companyId);
     const recipients = users

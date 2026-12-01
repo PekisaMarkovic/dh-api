@@ -12,6 +12,7 @@ import { paginate } from 'nestjs-typeorm-paginate';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { CustomersService } from '@/customers/services/customers.service';
 import { Drink } from '@/drinks/entities/drink.entity';
+import { NotificationsService } from '@/notifications/services/notifications.service';
 import { PdfService } from '@/pdf/services/pdf.service';
 import { ProformaItem } from '@/proformas/entities/proforma-item.entity';
 import { Proforma } from '@/proformas/entities/proforma.entity';
@@ -109,6 +110,10 @@ describe('ProformasService', () => {
         { provide: CustomersService, useValue: customersService },
         { provide: CompaniesService, useValue: companiesService },
         { provide: PdfService, useValue: pdfService },
+        {
+          provide: NotificationsService,
+          useValue: { notifyStockDrops: jest.fn() },
+        },
       ],
     }).compile();
 

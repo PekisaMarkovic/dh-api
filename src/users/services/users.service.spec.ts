@@ -1,4 +1,8 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import * as bcrypt from 'bcryptjs';
@@ -7,6 +11,9 @@ import { Role } from '@/auth/entities/role.entity';
 import { ClientRoleEnums } from '@/auth/enums';
 import { User } from '@/users/entities/user.entity';
 import { UsersService } from '@/users/services/users.service';
+import { StorageService } from '@/storage/services/storage.service';
+import { ImagesService } from '@/storage/services/images.service';
+import { ImageOptimizerService } from '@/storage/services/image-optimizer.service';
 
 jest.mock('nestjs-typeorm-paginate', () => ({
   ...jest.requireActual('nestjs-typeorm-paginate'),
@@ -20,7 +27,10 @@ describe('UsersService', () => {
     findOne: jest.Mock;
     create: jest.Mock;
     save: jest.Mock;
+    update: jest.Mock;
   };
+  let imagesService: { create: jest.Mock; remove: jest.Mock };
+  let imageOptimizer: { toWebp: jest.Mock };
   let roleRepository: { findOne: jest.Mock };
   // every method of the query builder returns the builder, like the real one
   let builder: Record<string, jest.Mock>;
@@ -50,7 +60,13 @@ describe('UsersService', () => {
       save: jest.fn((entity: Partial<User>) =>
         Promise.resolve({ userId: 1, ...entity }),
       ),
+      update: jest.fn().mockResolvedValue(undefined),
     };
+    imagesService = {
+      create: jest.fn().mockResolvedValue({ imageId: 9, key: 'new.webp' }),
+      remove: jest.fn(),
+    };
+    imageOptimizer = { toWebp: jest.fn().mockResolvedValue({ size: 1 }) };
     roleRepository = { findOne: jest.fn() };
     (paginate as jest.Mock).mockReset();
 
@@ -59,6 +75,12 @@ describe('UsersService', () => {
         UsersService,
         { provide: getRepositoryToken(User), useValue: userRepository },
         { provide: getRepositoryToken(Role), useValue: roleRepository },
+        {
+          provide: StorageService,
+          useValue: { userFolder: () => 'local/company-knez-1/users/1' },
+        },
+        { provide: ImagesService, useValue: imagesService },
+        { provide: ImageOptimizerService, useValue: imageOptimizer },
       ],
     }).compile();
 
@@ -419,6 +441,43 @@ describe('UsersService', () => {
       expect(builder.set).toHaveBeenCalledWith({ companyId: 1 });
       expect(builder.where).toHaveBeenCalledWith('company_id IS NULL');
       expect(builder.execute).toHaveBeenCalled();
+    });
+  });
+
+  describe('setProfileImage', () => {
+    const file = { buffer: Buffer.from('x') } as Express.Multer.File;
+    const company = { companyId: 1, name: 'Knez' };
+
+    it('should save the new picture, point the user to it and delete the old one', async () => {
+      const old = { imageId: 4, key: 'old.webp' };
+      userRepository.findOne.mockResolvedValue({
+        userId: 1,
+        company,
+        image: old,
+      });
+
+      await service.setProfileImage('ana@drinkhouse.rs', file);
+
+      expect(imagesService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          companyId: 1,
+          folder: 'local/company-knez-1/users/1',
+        }),
+      );
+      expect(userRepository.update).toHaveBeenCalledWith(
+        { userId: 1 },
+        { imageId: 9 },
+      );
+      expect(imagesService.remove).toHaveBeenCalledWith(old);
+    });
+
+    it('should reject a user without a company', async () => {
+      userRepository.findOne.mockResolvedValue({ userId: 1, company: null });
+
+      await expect(
+        service.setProfileImage('ana@drinkhouse.rs', file),
+      ).rejects.toThrow(BadRequestException);
+      expect(imagesService.create).not.toHaveBeenCalled();
     });
   });
 });

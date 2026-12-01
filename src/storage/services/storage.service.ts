@@ -42,6 +42,13 @@ export class StorageService {
     return `${this.rootFolder}/company-${name}-${company.companyId}/client/${section}`;
   }
 
+  /** `production/company-knez-bar-3/users/7`, the profile picture of a user */
+  userFolder(company: { companyId: number; name: string }, userId: number) {
+    const name = slugify({ text: company.name, truncate: 50 }) || 'company';
+
+    return `${this.rootFolder}/company-${name}-${company.companyId}/users/${userId}`;
+  }
+
   async upload(key: string, body: Buffer, contentType: string) {
     await this.s3().send(
       new PutObjectCommand({

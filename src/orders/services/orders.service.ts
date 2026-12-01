@@ -13,6 +13,8 @@ import { lineTotalCents } from '@/common/helpers/money.helpers';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { Drink } from '@/drinks/entities/drink.entity';
 import { MailerService } from '@/mailer/services/mailer.service';
+import { NotificationType } from '@/notifications/entities/notification.entity';
+import { NotificationsService } from '@/notifications/services/notifications.service';
 import { CreateOrderDto } from '@/orders/dto/create-order.dto';
 import { FindOrdersDto } from '@/orders/dto/find-orders.dto';
 import { UpdateOrderStatusDto } from '@/orders/dto/update-order-status.dto';
@@ -35,6 +37,7 @@ export class OrdersService {
     private readonly clientRepository: Repository<Client>,
     private readonly companiesService: CompaniesService,
     private readonly mailerService: MailerService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   /**
@@ -98,6 +101,12 @@ export class OrdersService {
       }),
     );
 
+    await this.notificationsService.notifyCompany({
+      companyId: client.companyId,
+      type: NotificationType.ORDER_NEW,
+      entityId: order.orderId,
+      data: { fullName: order.fullName, total: order.total },
+    });
     await this.sendMails(client, order);
 
     return { orderId: order.orderId };
@@ -165,6 +174,14 @@ export class OrdersService {
     const saved = await this.orderRepository.save(order);
 
     if (isCancelledNow) {
+      // the one who cancelled it knows already
+      await this.notificationsService.notifyCompany({
+        companyId: saved.companyId,
+        type: NotificationType.ORDER_CANCELLED,
+        entityId: saved.orderId,
+        data: { fullName: saved.fullName, reason: saved.cancelReason },
+        exceptUserId: user.userId,
+      });
       await this.sendCancelledMail(saved);
     }
 

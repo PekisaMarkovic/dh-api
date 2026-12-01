@@ -8,6 +8,7 @@ import { WarehousesModule } from '@/warehouses/warehouses.module';
 import { PdfModule } from '@/pdf/pdf.module';
 import { CompaniesModule } from '@/companies/companies.module';
 import { CustomersModule } from '@/customers/customers.module';
+import { NotificationsModule } from '@/notifications/notifications.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { CustomersModule } from '@/customers/customers.module';
     CompaniesModule,
     CustomersModule,
     PdfModule,
+    NotificationsModule,
   ],
   controllers: [ProformasController],
   providers: [ProformasService],

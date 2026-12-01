@@ -10,6 +10,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { paginate } from 'nestjs-typeorm-paginate';
 import { AiService } from '@/ai/ai.service';
+import { NotificationType } from '@/notifications/entities/notification.entity';
+import { NotificationsService } from '@/notifications/services/notifications.service';
 import { AI_MODEL } from '@/ai/ai.constants';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { Drink } from '@/drinks/entities/drink.entity';
@@ -26,6 +28,7 @@ jest.mock('nestjs-typeorm-paginate', () => ({
 }));
 
 describe('PurchaseImportService', () => {
+  const notificationsService = { notifyCompany: jest.fn() };
   let service: PurchaseImportService;
   let drinkRepository: { find: jest.Mock };
   let importRepository: {
@@ -111,6 +114,7 @@ describe('PurchaseImportService', () => {
         { provide: WarehousesService, useValue: warehousesService },
         { provide: CompaniesService, useValue: companiesService },
         { provide: AiService, useValue: aiService },
+        { provide: NotificationsService, useValue: notificationsService },
       ],
     }).compile();
 
@@ -286,6 +290,12 @@ describe('PurchaseImportService', () => {
         }),
       );
       expect(itemRepository.save).not.toHaveBeenCalled();
+      expect(notificationsService.notifyCompany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: NotificationType.PURCHASE_FAILED,
+          onlyUserId: user.userId,
+        }),
+      );
     });
 
     it('should save the real reason and the answer of the AI under the error', async () => {
@@ -423,6 +433,9 @@ describe('PurchaseImportService', () => {
         .mockResolvedValueOnce(freeLines);
 
       await expect(service.apply(dto, user)).resolves.toEqual({ updated: 2 });
+      expect(notificationsService.notifyCompany).toHaveBeenLastCalledWith(
+        expect.objectContaining({ type: NotificationType.PURCHASE_APPLIED }),
+      );
 
       expect(manager.increment).toHaveBeenCalledWith(
         Drink,

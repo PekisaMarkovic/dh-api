@@ -1,6 +1,19 @@
-import { Body, Controller, Get, HttpStatus, Patch } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpStatus,
+  Patch,
+  Put,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -10,6 +23,7 @@ import { ClientRoleEnums } from '@/auth/enums';
 import { UpdateProfileDto } from '@/users/dto';
 import { User } from '@/users/entities/user.entity';
 import { UsersService } from '@/users/services/users.service';
+import { IMAGE_MAX_UPLOAD_BYTES } from '@/storage/storage.constants';
 
 @Controller('users')
 @ApiTags('Users')
@@ -51,5 +65,33 @@ export class UsersController {
   })
   patchUserProfile(@CurrentUser() user: User, @Body() dto: UpdateProfileDto) {
     return this.usersService.patchUserProfile(user.email, dto);
+  }
+
+  @Put('profile/image')
+  @ApiOperation({
+    summary:
+      'Upload the profile picture of the current user (jpg, png, webp...). It is saved as a WebP, at most 512x512. Replaces the old one.',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: IMAGE_MAX_UPLOAD_BYTES } }),
+  )
+  setProfileImage(
+    @CurrentUser() user: User,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    return this.usersService.setProfileImage(user.email, file);
+  }
+
+  @Delete('profile/image')
+  @ApiOperation({ summary: 'Delete the profile picture of the current user' })
+  removeProfileImage(@CurrentUser() user: User) {
+    return this.usersService.removeProfileImage(user.email);
   }
 }

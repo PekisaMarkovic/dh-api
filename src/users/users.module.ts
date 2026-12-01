@@ -8,12 +8,14 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ValidationTokenModule } from '@/validation-token/validation-token.module';
 import { MailerModule } from '@/mailer/mailer.module';
+import { StorageModule } from '@/storage/storage.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([User, Role]),
     ValidationTokenModule,
     MailerModule,
+    StorageModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
