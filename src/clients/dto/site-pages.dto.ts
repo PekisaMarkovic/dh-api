@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -11,11 +11,13 @@ import {
   IsIn,
   IsInt,
   IsOptional,
+  IsString,
   Matches,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
-import { text } from '@/clients/dto/update-website.dto';
+import { text, trim } from '@/clients/dto/update-website.dto';
 import { RICH_TEXT_MAX } from '@/clients/rich-text';
 import { ClientStatus } from '@/clients/client-status.enum';
 import {
@@ -36,6 +38,17 @@ const slug = (target: object, key: string) => {
   })(target, key);
 };
 
+/** A text that can be cleared: empty is saved as null */
+const optionalText = (max: number) => (target: object, key: string) => {
+  ApiPropertyOptional({ maxLength: max, nullable: true })(target, key);
+  Transform(
+    ({ value }) => trim({ value }) || (value === undefined ? value : null),
+  )(target, key);
+  IsOptional()(target, key);
+  IsString()(target, key);
+  MaxLength(max)(target, key);
+};
+
 export class CreatePageDto {
   @text(100)
   @IsDefined()
@@ -49,6 +62,9 @@ export class CreatePageDto {
 export class PageSeoDto {
   @text(70) title?: string;
   @text(160) description?: string;
+  // empty: the shared page shows the title and the description above
+  @optionalText(70) ogTitle?: string | null;
+  @optionalText(160) ogDescription?: string | null;
 }
 
 export class UpdatePageDto {

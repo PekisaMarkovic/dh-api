@@ -23,6 +23,20 @@ export class Seo {
   @Column({ type: 'varchar', length: 160, nullable: true })
   description: string | null;
 
+  /** The title and the description when the page is shared, null = the ones above */
+  @ApiProperty({ nullable: true, type: String })
+  @Column({ name: 'og_title', type: 'varchar', length: 70, nullable: true })
+  ogTitle: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  @Column({
+    name: 'og_description',
+    type: 'varchar',
+    length: 160,
+    nullable: true,
+  })
+  ogDescription: string | null;
+
   @Column({ name: 'image_id', type: 'int', nullable: true })
   imageId: number | null;
 

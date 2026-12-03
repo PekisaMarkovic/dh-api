@@ -49,6 +49,8 @@ export interface WebsitePageDto {
   seo: {
     title: string | null;
     description: string | null;
+    ogTitle: string | null;
+    ogDescription: string | null;
     image: Image | null;
   };
   /** the sections of the page in their order */
@@ -114,6 +116,8 @@ export class WebsiteService {
         seo: {
           title: page.seo.title,
           description: page.seo.description,
+          ogTitle: page.seo.ogTitle,
+          ogDescription: page.seo.ogDescription,
           image: page.seo.image,
         },
         sections: page.pageSections.map(

@@ -67,6 +67,8 @@ export class PublicSiteService {
           seo: {
             title: page.seo.title,
             description: page.seo.description,
+            ogTitle: page.seo.ogTitle,
+            ogDescription: page.seo.ogDescription,
             image: toPublicImage(page.seo.image),
           },
           sections: await Promise.all(

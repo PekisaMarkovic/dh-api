@@ -46,6 +46,8 @@ describe('PublicSiteService', () => {
       seo: {
         title: 'SEO naslov',
         description: null,
+        ogTitle: 'OG naslov',
+        ogDescription: null,
         image: {
           url: 'https://cdn/og.webp',
           altText: null,
@@ -135,6 +137,8 @@ describe('PublicSiteService', () => {
     expect(site.pages[0].seo).toEqual({
       title: 'SEO naslov',
       description: null,
+      ogTitle: 'OG naslov',
+      ogDescription: null,
       image: {
         url: 'https://cdn/og.webp',
         altText: null,

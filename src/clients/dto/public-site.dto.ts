@@ -48,6 +48,8 @@ export class PublicSectionDto {
 class PublicSeoDto {
   @ApiProperty({ nullable: true, type: String }) title: string | null;
   @ApiProperty({ nullable: true, type: String }) description: string | null;
+  @ApiProperty({ nullable: true, type: String }) ogTitle: string | null;
+  @ApiProperty({ nullable: true, type: String }) ogDescription: string | null;
   @ApiProperty({
     type: () => PublicDrinkImageDto,
     nullable: true,

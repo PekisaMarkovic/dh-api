@@ -141,6 +141,10 @@ export class SitePagesService {
     if (dto.seo?.description !== undefined) {
       page.seo.description = dto.seo.description;
     }
+    if (dto.seo?.ogTitle !== undefined) page.seo.ogTitle = dto.seo.ogTitle;
+    if (dto.seo?.ogDescription !== undefined) {
+      page.seo.ogDescription = dto.seo.ogDescription;
+    }
 
     await this.pageRepository.save(page);
 
