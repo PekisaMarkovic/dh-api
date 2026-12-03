@@ -1,5 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Repository } from 'typeorm';
+import { CategoriesService } from '@/categories/services/categories.service';
 import { Page } from '@/clients/entities/page.entity';
 import { PageSection } from '@/clients/entities/page-section.entity';
 import { Section } from '@/clients/entities/section.entity';
@@ -108,6 +109,7 @@ describe('SitePagesService', () => {
       seoRepository as unknown as Repository<Seo>,
       drinkRepository as unknown as Repository<Drink>,
       website as unknown as WebsiteService,
+      { findForCompany: jest.fn() } as unknown as CategoriesService,
     );
   });
 

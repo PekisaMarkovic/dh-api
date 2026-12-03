@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { CategoriesService } from '@/categories/services/categories.service';
 import { In, Repository } from 'typeorm';
 import { PublicDrinkDto } from '@/clients/dto/public-drink.dto';
 import {
@@ -28,6 +29,7 @@ export class PublicSiteService {
     private readonly drinkRepository: Repository<Drink>,
     @InjectRepository(Page)
     private readonly pageRepository: Repository<Page>,
+    private readonly categoriesService: CategoriesService,
   ) {}
 
   async find(client: Client): Promise<PublicSiteDto> {
@@ -103,11 +105,33 @@ export class PublicSiteService {
       html: content.html ?? null,
       image: toPublicImage(section.image),
       faq: content.faq ?? [],
+      categories:
+        section.type === SectionType.CATEGORIES
+          ? await this.pickedCategories(companyId, content.categoryIds)
+          : [],
       drinks:
         section.type === SectionType.FEATURED
           ? await this.featuredDrinks(companyId, content.drinkIds)
           : [],
     };
+  }
+
+  /** The picked categories in the picked order; a deleted one or one without drinks is skipped, the menu has no page for it */
+  private async pickedCategories(companyId: number, categoryIds?: number[]) {
+    if (!categoryIds?.length) return [];
+
+    const categories = await this.categoriesService.findWithDrinks(companyId);
+    const byId = new Map(categories.map((c) => [c.categoryId, c]));
+
+    return categoryIds.flatMap((id) => {
+      const category = byId.get(id);
+
+      if (!category) return [];
+
+      const { categoryId, name, slug, drinksCount } = category;
+
+      return [{ categoryId, name, slug, drinksCount }];
+    });
   }
 
   /** The picked drinks in the picked order (a deleted one is skipped), the first drinks of the menu when none were picked */

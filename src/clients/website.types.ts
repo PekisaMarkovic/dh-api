@@ -10,6 +10,8 @@ export enum SectionType {
   CONTACT = 'contact',
   /** questions and answers, e.g. about delivery or payment */
   FAQ = 'faq',
+  /** picked categories of drinks, each leads to its page of the menu (/karta-pica/<slug>) */
+  CATEGORIES = 'categories',
 }
 
 /** The texts of a section, everything is optional: what is missing the site fills with its own default text */
@@ -58,11 +60,18 @@ export interface FaqContent {
   faq: FaqItem[];
 }
 
+export interface CategoriesContent {
+  title: string;
+  /** the picked categories, in this order */
+  categoryIds: number[];
+}
+
 export type SectionContent = Partial<
   HeroContent &
     FeaturedContent &
     StoryContent &
     InfoContent &
     TextContent &
-    FaqContent
+    FaqContent &
+    CategoriesContent
 >;

@@ -160,6 +160,16 @@ describe('getCompleteness', () => {
     ]);
   });
 
+  it('should need at least one category in a categories section', () => {
+    const pages = [
+      page(1, '', [section(9, 'categories', { title: 't' }, null)]),
+    ];
+
+    expect(getCompleteness(general(), pages).missing).toEqual([
+      'section.9.categories',
+    ]);
+  });
+
   it('should check a section on more pages once', () => {
     const shared = section(7, 'info', {}, null);
     const pages = [page(1, '', [shared]), page(3, 'o-nama', [shared])];

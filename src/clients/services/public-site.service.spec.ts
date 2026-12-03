@@ -1,4 +1,5 @@
 import { Repository } from 'typeorm';
+import { CategoriesService } from '@/categories/services/categories.service';
 import { Client } from '@/clients/entities/client.entity';
 import { Page } from '@/clients/entities/page.entity';
 import { PublicSiteService } from '@/clients/services/public-site.service';
@@ -9,6 +10,12 @@ describe('PublicSiteService', () => {
   let drinkRepository: { find: jest.Mock };
   let pageRepository: { find: jest.Mock };
   let service: PublicSiteService;
+  const categoriesService = {
+    findWithDrinks: jest.fn().mockResolvedValue([
+      { categoryId: 1, name: 'Vino', slug: 'vino', drinksCount: 3 },
+      { categoryId: 2, name: 'Rakija', slug: 'rakija', drinksCount: 5 },
+    ]),
+  };
 
   const full = (overrides: Partial<Client> = {}) =>
     ({
@@ -93,7 +100,26 @@ describe('PublicSiteService', () => {
       clientRepository as unknown as Repository<Client>,
       drinkRepository as unknown as Repository<Drink>,
       pageRepository as unknown as Repository<Page>,
+      categoriesService as unknown as CategoriesService,
     );
+  });
+
+  it('should return the picked categories in their order, one that is gone or has no drinks is skipped', async () => {
+    pageRepository.find.mockResolvedValue([
+      home([
+        {
+          isVisible: true,
+          section: section(5, 'categories', { categoryIds: [2, 99, 1] }),
+        },
+      ]),
+    ]);
+
+    const site = await service.find({ clientId: 'abc' } as Client);
+
+    expect(site.pages[0].sections[0].categories.map((c) => c.slug)).toEqual([
+      'rakija',
+      'vino',
+    ]);
   });
 
   it('should return the general info and the logo, never the keys of the files', async () => {
@@ -159,6 +185,7 @@ describe('PublicSiteService', () => {
         html: null,
         image: null,
         faq: [],
+        categories: [],
         drinks: [],
       },
     ]);

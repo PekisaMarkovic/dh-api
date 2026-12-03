@@ -45,6 +45,7 @@ export const SECTION_CONFIG: Record<
   [SectionType.CONTACT]: { texts: [], maxSide: null },
   // the questions are checked on their own, they are not a text
   [SectionType.FAQ]: { texts: ['title'], maxSide: null },
+  [SectionType.CATEGORIES]: { texts: ['title'], maxSide: null },
 };
 
 /** The pictures of the site itself (not of a page or a section), each is a column of `clients` */
@@ -84,6 +85,7 @@ export const SEO_MAX_SIDE = 1200;
 
 export const MAX_FEATURED_DRINKS = 10;
 export const MAX_FAQ_ITEMS = 20;
+export const MAX_PICKED_CATEGORIES = 12;
 /** how many drinks the "from our offer" section shows when none were picked (even, the site shows them in pairs) */
 export const DEFAULT_FEATURED_DRINKS = 6;
 

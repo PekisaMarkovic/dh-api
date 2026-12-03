@@ -24,6 +24,14 @@ class PublicFaqItemDto {
   @ApiProperty() answer: string;
 }
 
+class PublicSectionCategoryDto {
+  @ApiProperty() categoryId: number;
+  @ApiProperty() name: string;
+  @ApiProperty({ description: 'The address: /karta-pica/<slug>' })
+  slug: string;
+  @ApiProperty() drinksCount: number;
+}
+
 /** A section of a page, a text that is null is not of its type or is not filled in (the site leaves it out) */
 export class PublicSectionDto {
   @ApiProperty() sectionId: number;
@@ -53,6 +61,11 @@ export class PublicSectionDto {
     description: 'Only a FAQ section has questions',
   })
   faq: PublicFaqItemDto[];
+  @ApiProperty({
+    type: () => [PublicSectionCategoryDto],
+    description: 'Only a categories section has categories',
+  })
+  categories: PublicSectionCategoryDto[];
 }
 
 class PublicSeoDto {

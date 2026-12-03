@@ -24,6 +24,7 @@ import {
   MAX_FAQ_ITEMS,
   MAX_FEATURED_DRINKS,
   MAX_MENU_PAGES,
+  MAX_PICKED_CATEGORIES,
   SLUG_PATTERN,
 } from '@/clients/website.constants';
 import { SectionType } from '@/clients/website.types';
@@ -153,6 +154,19 @@ export class UpdateSectionDto {
   @ValidateNested({ each: true })
   @Type(() => FaqItemDto)
   faq?: FaqItemDto[];
+
+  @ApiPropertyOptional({
+    type: [Number],
+    description: `Only the categories: 1 to ${MAX_PICKED_CATEGORIES}, in the order they are shown`,
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_PICKED_CATEGORIES)
+  @ArrayUnique()
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  categoryIds?: number[];
 
   @ApiPropertyOptional({
     description: 'Only a hero: false hides its button (then it needs no text)',

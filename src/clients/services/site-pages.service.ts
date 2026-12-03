@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Not, Repository } from 'typeorm';
+import { CategoriesService } from '@/categories/services/categories.service';
 import {
   CreatePageDto,
   CreateSectionDto,
@@ -43,6 +44,7 @@ const DEFAULT_SECTION_NAMES: Record<SectionType, string> = {
   [SectionType.TEXT]: 'Tekst',
   [SectionType.CONTACT]: 'Kontakt',
   [SectionType.FAQ]: 'Česta pitanja',
+  [SectionType.CATEGORIES]: 'Kategorije',
 };
 
 /** The pages of a site and their sections (the dashboard page "Web sajt"). Every change answers with the whole site */
@@ -60,6 +62,7 @@ export class SitePagesService {
     @InjectRepository(Drink)
     private readonly drinkRepository: Repository<Drink>,
     private readonly websiteService: WebsiteService,
+    private readonly categoriesService: CategoriesService,
   ) {}
 
   /** A new page is a draft at the end of the menu, its address is made from the title when none is given */
@@ -292,6 +295,14 @@ export class SitePagesService {
         question,
         answer,
       }));
+    }
+
+    if (section.type === SectionType.CATEGORIES && dto.categoryIds) {
+      await this.categoriesService.findForCompany(
+        dto.categoryIds,
+        client.companyId,
+      );
+      content.categoryIds = dto.categoryIds;
     }
 
     if (dto.name !== undefined) section.name = dto.name;
