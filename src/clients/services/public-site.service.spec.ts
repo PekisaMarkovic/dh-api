@@ -158,6 +158,7 @@ describe('PublicSiteService', () => {
         buttonText: null,
         html: null,
         image: null,
+        faq: [],
         drinks: [],
       },
     ]);

@@ -102,6 +102,7 @@ export class PublicSiteService {
         content.showButton === false ? null : (content.buttonText ?? null),
       html: content.html ?? null,
       image: toPublicImage(section.image),
+      faq: content.faq ?? [],
       drinks:
         section.type === SectionType.FEATURED
           ? await this.featuredDrinks(companyId, content.drinkIds)

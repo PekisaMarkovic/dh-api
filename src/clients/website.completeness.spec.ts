@@ -151,6 +151,15 @@ describe('getCompleteness', () => {
     expect(getCompleteness(general(), pages).missing).toEqual([]);
   });
 
+  it('should need a title and at least one question in a FAQ section', () => {
+    const pages = [page(1, '', [section(8, 'faq', { faq: [] }, null)])];
+
+    expect(getCompleteness(general(), pages).missing).toEqual([
+      'section.8.title',
+      'section.8.faq',
+    ]);
+  });
+
   it('should check a section on more pages once', () => {
     const shared = section(7, 'info', {}, null);
     const pages = [page(1, '', [shared]), page(3, 'o-nama', [shared])];

@@ -18,7 +18,7 @@ export interface WebsiteCompleteness {
   isComplete: boolean;
   /**
    * What is still missing: `general.<field>`, `page.<pageId>.<seoTitle|seoDescription|seoImage>`
-   * or `section.<sectionId>.<field|image|drinks>`
+   * or `section.<sectionId>.<field|image|drinks|faq>`
    */
   missing: string[];
 }
@@ -30,7 +30,7 @@ const filled = (value: unknown) =>
 /**
  * What a site needs before it can be published: every general info and the logo, and on every published page
  * the SEO texts (the home page also the picture for sharing) and everything of every shown section
- * (its texts, its picture, at least one recommended drink). A section on more pages is checked once.
+ * (its texts, its picture, at least one recommended drink or question). A section on more pages is checked once.
  */
 export const getCompleteness = (
   client: Pick<
@@ -88,6 +88,10 @@ export const getCompleteness = (
 
       if (config.maxSide && !section.imageId) {
         missing.push(`section.${section.sectionId}.image`);
+      }
+
+      if (section.type === SectionType.FAQ && !section.content?.faq?.length) {
+        missing.push(`section.${section.sectionId}.faq`);
       }
 
       if (

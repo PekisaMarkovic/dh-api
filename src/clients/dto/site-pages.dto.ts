@@ -21,6 +21,7 @@ import { text, trim } from '@/clients/dto/update-website.dto';
 import { RICH_TEXT_MAX } from '@/clients/rich-text';
 import { ClientStatus } from '@/clients/client-status.enum';
 import {
+  MAX_FAQ_ITEMS,
   MAX_FEATURED_DRINKS,
   MAX_MENU_PAGES,
   SLUG_PATTERN,
@@ -109,6 +110,16 @@ export class SetPageSectionsDto {
   sections: PageSectionItemDto[];
 }
 
+export class FaqItemDto {
+  @text(200)
+  @IsDefined()
+  question: string;
+
+  @text(1000)
+  @IsDefined()
+  answer: string;
+}
+
 export class CreateSectionDto {
   @ApiProperty({ enum: SectionType })
   @IsEnum(SectionType)
@@ -130,6 +141,18 @@ export class UpdateSectionDto {
 
   // only a text section: HTML from the rich text editor, it is sanitized before it is saved
   @text(RICH_TEXT_MAX) html?: string;
+
+  @ApiPropertyOptional({
+    type: () => [FaqItemDto],
+    description: `Only a FAQ: 1 to ${MAX_FAQ_ITEMS} questions in the order they are shown`,
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_FAQ_ITEMS)
+  @ValidateNested({ each: true })
+  @Type(() => FaqItemDto)
+  faq?: FaqItemDto[];
 
   @ApiPropertyOptional({
     description: 'Only a hero: false hides its button (then it needs no text)',

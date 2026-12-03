@@ -42,6 +42,7 @@ const DEFAULT_SECTION_NAMES: Record<SectionType, string> = {
   [SectionType.INFO]: 'Info',
   [SectionType.TEXT]: 'Tekst',
   [SectionType.CONTACT]: 'Kontakt',
+  [SectionType.FAQ]: 'Česta pitanja',
 };
 
 /** The pages of a site and their sections (the dashboard page "Web sajt"). Every change answers with the whole site */
@@ -284,6 +285,13 @@ export class SitePagesService {
       }
 
       content.drinkIds = dto.drinkIds;
+    }
+
+    if (section.type === SectionType.FAQ && dto.faq) {
+      content.faq = dto.faq.map(({ question, answer }) => ({
+        question,
+        answer,
+      }));
     }
 
     if (dto.name !== undefined) section.name = dto.name;

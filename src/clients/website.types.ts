@@ -8,6 +8,8 @@ export enum SectionType {
   TEXT = 'text',
   /** the contact (phone, social, map) and the contact form, as at the bottom of the home page */
   CONTACT = 'contact',
+  /** questions and answers, e.g. about delivery or payment */
+  FAQ = 'faq',
 }
 
 /** The texts of a section, everything is optional: what is missing the site fills with its own default text */
@@ -45,6 +47,22 @@ export interface TextContent {
   html: string;
 }
 
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+export interface FaqContent {
+  title: string;
+  /** in this order */
+  faq: FaqItem[];
+}
+
 export type SectionContent = Partial<
-  HeroContent & FeaturedContent & StoryContent & InfoContent & TextContent
+  HeroContent &
+    FeaturedContent &
+    StoryContent &
+    InfoContent &
+    TextContent &
+    FaqContent
 >;

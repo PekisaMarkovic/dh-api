@@ -19,6 +19,11 @@ export const toPublicImage = (
       }
     : null;
 
+class PublicFaqItemDto {
+  @ApiProperty() question: string;
+  @ApiProperty() answer: string;
+}
+
 /** A section of a page, a text that is null is not of its type or is not filled in (the site leaves it out) */
 export class PublicSectionDto {
   @ApiProperty() sectionId: number;
@@ -43,6 +48,11 @@ export class PublicSectionDto {
     description: 'Only the recommended drinks section has drinks',
   })
   drinks: PublicDrinkDto[];
+  @ApiProperty({
+    type: () => [PublicFaqItemDto],
+    description: 'Only a FAQ section has questions',
+  })
+  faq: PublicFaqItemDto[];
 }
 
 class PublicSeoDto {
