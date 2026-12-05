@@ -4,6 +4,7 @@ import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -12,6 +13,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { DRINK_DESCRIPTION_MAX } from '@/drinks/entities/drink.entity';
 
@@ -78,6 +80,14 @@ export class CreateDrinkDto {
   @IsInt()
   @Min(0)
   criticalQuantity?: number;
+
+  @ApiProperty({
+    required: false,
+    description: 'True: the drink is not shown on the site',
+  })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  isHiddenOnWeb?: boolean;
 
   @ApiProperty()
   @IsInt()

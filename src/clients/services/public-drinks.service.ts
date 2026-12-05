@@ -8,6 +8,7 @@ import { CategoriesService } from '@/categories/services/categories.service';
 import { PublicDrinkDto } from '@/clients/dto/public-drink.dto';
 import { PublicDrinksQueryDto } from '@/clients/dto/public-drinks-query.dto';
 import { toLikePattern } from '@/common/helpers';
+import { drinkOrder } from '@/drinks/drink.order';
 import { Drink } from '@/drinks/entities/drink.entity';
 
 @Injectable()
@@ -19,13 +20,14 @@ export class PublicDrinksService {
   ) {}
 
   /**
-   * A page of the drinks of the company of the client (all its warehouses), sorted by name,
+   * A page of the drinks of the company of the client (all its warehouses), sorted by name or price,
    * optionally searched by name and only in some categories (any of them)
    */
   async findAll(client: Client, query: PublicDrinksQueryDto) {
     const pattern = toLikePattern(query.search);
     const base = {
       companyId: client.companyId,
+      isHiddenOnWeb: false,
       ...(query.categoryIds?.length
         ? { drinkId: inCategories(query.categoryIds) }
         : {}),
@@ -33,7 +35,7 @@ export class PublicDrinksService {
 
     const page = await paginate(this.drinkRepository, query, {
       where: pattern ? { ...base, name: ILike(pattern) } : base,
-      order: { name: 'ASC', drinkId: 'ASC' },
+      order: drinkOrder(query.sort),
     });
 
     return {

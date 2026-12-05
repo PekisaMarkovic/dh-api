@@ -42,9 +42,9 @@ export class CategoriesService {
     return this.withCounts(companyId);
   }
 
-  /** The categories of a company that have at least one drink: the filter of the menu of the site */
+  /** The categories of a company with at least one drink shown on the site: the filter of its menu */
   async findWithDrinks(companyId: number): Promise<CategoryWithCount[]> {
-    const categories = await this.withCounts(companyId);
+    const categories = await this.withCounts(companyId, true);
 
     return categories.filter((category) => category.drinksCount > 0);
   }
@@ -137,7 +137,10 @@ export class CategoriesService {
     return category;
   }
 
-  private async withCounts(companyId: number): Promise<CategoryWithCount[]> {
+  private async withCounts(
+    companyId: number,
+    onlyOnWeb = false,
+  ): Promise<CategoryWithCount[]> {
     const categories = await this.categoryRepository.find({
       where: { companyId },
       order: { name: 'ASC', categoryId: 'ASC' },
@@ -155,7 +158,9 @@ export class CategoriesService {
       .innerJoin(
         'drinks',
         'd',
-        'd.drink_id = dc.drink_id AND d.deleted_at IS NULL',
+        `d.drink_id = dc.drink_id AND d.deleted_at IS NULL${
+          onlyOnWeb ? ' AND d.is_hidden_on_web = false' : ''
+        }`,
       )
       .where('dc.category_id IN (:...ids)', {
         ids: categories.map((c) => c.categoryId),

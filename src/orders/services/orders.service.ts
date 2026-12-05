@@ -61,6 +61,7 @@ export class OrdersService {
       where: {
         drinkId: In(dto.items.map((item) => item.drinkId)),
         companyId: client.companyId,
+        isHiddenOnWeb: false,
       },
     });
     const byId = new Map(drinks.map((drink) => [drink.drinkId, drink]));

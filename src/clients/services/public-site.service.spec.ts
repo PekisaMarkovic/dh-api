@@ -235,7 +235,10 @@ describe('PublicSiteService', () => {
     await service.find({ clientId: 'abc' } as Client);
 
     expect(drinkRepository.find).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { companyId: 4 }, take: 6 }),
+      expect.objectContaining({
+        where: { companyId: 4, isHiddenOnWeb: false },
+        take: 6,
+      }),
     );
   });
 

@@ -3,6 +3,7 @@ import { Repository } from 'typeorm';
 import { CategoriesService } from '@/categories/services/categories.service';
 import { Client } from '@/clients/entities/client.entity';
 import { PublicDrinksService } from '@/clients/services/public-drinks.service';
+import { DrinkSort } from '@/drinks/dto/find-drinks.dto';
 import { Drink } from '@/drinks/entities/drink.entity';
 
 jest.mock('nestjs-typeorm-paginate', () => ({
@@ -32,8 +33,27 @@ describe('PublicDrinksService', () => {
     expect(paginate).toHaveBeenCalledWith(
       repository,
       { page: 1, limit: 10 },
-      { where: { companyId: 4 }, order: { name: 'ASC', drinkId: 'ASC' } },
+      {
+        where: { companyId: 4, isHiddenOnWeb: false },
+        order: { name: 'ASC', drinkId: 'ASC' },
+      },
     );
+  });
+
+  it.each([
+    [DrinkSort.PRICE_ASC, 'ASC'],
+    [DrinkSort.PRICE_DESC, 'DESC'],
+  ])('should sort by price (%s)', async (sort, direction) => {
+    (paginate as jest.Mock).mockResolvedValue({ items: [], meta: {} });
+
+    await service.findAll(client, { page: 1, limit: 10, sort });
+
+    const { order } = (paginate as jest.Mock).mock.calls[0][2];
+    expect(Object.entries(order)).toEqual([
+      ['price', direction],
+      ['name', 'ASC'],
+      ['drinkId', 'ASC'],
+    ]);
   });
 
   it('should search the name', async () => {

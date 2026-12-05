@@ -81,6 +81,12 @@ export class Drink extends AuditEntity {
   @Column({ name: 'critical_quantity', type: 'int', default: 0 })
   criticalQuantity: number;
 
+  @ApiProperty({
+    description: 'True: the drink is not shown (or ordered) on the site',
+  })
+  @Column({ name: 'is_hidden_on_web', default: false })
+  isHiddenOnWeb: boolean;
+
   @ApiProperty({ nullable: true, type: Number })
   @Column({ name: 'image_id', type: 'int', nullable: true })
   imageId: number | null;

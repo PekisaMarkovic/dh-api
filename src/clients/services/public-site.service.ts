@@ -134,18 +134,18 @@ export class PublicSiteService {
     });
   }
 
-  /** The picked drinks in the picked order (a deleted one is skipped), the first drinks of the menu when none were picked */
+  /** The picked drinks in the picked order (a deleted or hidden one is skipped), the first drinks of the menu when none were picked */
   private async featuredDrinks(
     companyId: number,
     drinkIds?: number[],
   ): Promise<PublicDrinkDto[]> {
     if (drinkIds?.length) {
       const drinks = await this.drinkRepository.find({
-        where: { drinkId: In(drinkIds), companyId },
+        where: { drinkId: In(drinkIds), companyId, isHiddenOnWeb: false },
       });
       const byId = new Map(drinks.map((drink) => [drink.drinkId, drink]));
 
-      // a deleted drink is skipped, so the list is made even again
+      // a deleted or hidden drink is skipped, so the list is made even again
       return evenFeatured(
         drinkIds
           .map((id) => byId.get(id))
@@ -155,7 +155,7 @@ export class PublicSiteService {
     }
 
     const drinks = await this.drinkRepository.find({
-      where: { companyId },
+      where: { companyId, isHiddenOnWeb: false },
       order: { name: 'ASC', drinkId: 'ASC' },
       take: DEFAULT_FEATURED_DRINKS,
     });

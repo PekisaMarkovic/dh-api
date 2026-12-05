@@ -45,6 +45,17 @@ export enum DrinkSort {
   PRICE_DESC = 'price_desc',
 }
 
+/** ?sort=price_asc: by price (the dashboard and the site) */
+export const DrinkSortQuery = () =>
+  applyDecorators(
+    ApiPropertyOptional({
+      enum: DrinkSort,
+      description: 'Sort by price; without it the drinks are sorted by name',
+    }),
+    IsOptional(),
+    IsEnum(DrinkSort),
+  );
+
 export class FindDrinksDto extends PaginationQueryDto {
   @ApiPropertyOptional({ description: 'Only the drinks of this warehouse' })
   @IsOptional()
@@ -65,11 +76,6 @@ export class FindDrinksDto extends PaginationQueryDto {
   @CategoryIdsQuery()
   categoryIds?: number[];
 
-  @ApiPropertyOptional({
-    enum: DrinkSort,
-    description: 'Sort by price; without it the drinks are sorted by name',
-  })
-  @IsOptional()
-  @IsEnum(DrinkSort)
+  @DrinkSortQuery()
   sort?: DrinkSort;
 }
