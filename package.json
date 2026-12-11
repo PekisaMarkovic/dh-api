@@ -6,7 +6,7 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "build": "nest build",
+    "build": "nest build && tsc -p tsconfig.migrations.json",
     "vercel-build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "node dist/main",
@@ -15,7 +15,9 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "lint:check": "eslint \"{src,apps,libs,test}/**/*.ts\"",
     "test": "jest",
+    "test:ci": "jest --ci --runInBand",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "typeorm": "node --require ts-node/register --require tsconfig-paths/register ./node_modules/typeorm/cli.js",
@@ -23,6 +25,9 @@
     "migration:run": "pnpm run typeorm migration:run -d src/db/data-source.ts",
     "migration:show": "pnpm run typeorm migration:show -d src/db/data-source.ts",
     "migration:revert": "pnpm run typeorm migration:revert -d src/db/data-source.ts",
+    "migration:run:prod": "typeorm migration:run -d dist/db/data-source.js",
+    "migration:show:prod": "typeorm migration:show -d dist/db/data-source.js",
+    "migration:revert:prod": "typeorm migration:revert -d dist/db/data-source.js",
     "migration:generate": "pnpm run typeorm migration:generate -p -d src/db/data-source.ts src/migrations/migration"
   },
   "dependencies": {

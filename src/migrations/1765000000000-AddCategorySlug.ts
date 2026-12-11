@@ -1,5 +1,5 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
-import { slugify } from '@/common/helpers/slug.helpers';
+import { slugify } from '../common/helpers/slug.helpers';
 
 /**
  * The slug of a category: its name in the address of the site (/karta-pica/pivo), unique in the company.

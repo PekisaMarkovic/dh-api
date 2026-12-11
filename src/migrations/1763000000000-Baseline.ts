@@ -13,6 +13,9 @@ export class Baseline1763000000000 implements MigrationInterface {
       return;
     }
 
+    // the compiled data source loads no entities, so TypeORM does not enable it by itself
+    await queryRunner.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
+
     await queryRunner.query(`
             CREATE TABLE "images" (
                 "image_id" SERIAL NOT NULL,

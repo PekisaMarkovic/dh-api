@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": false,
+    "incremental": false
+  },
+  "include": ["src/db/data-source.ts", "src/migrations/*.ts"]
+}

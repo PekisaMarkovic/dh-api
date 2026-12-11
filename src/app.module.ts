@@ -48,6 +48,7 @@ import { PurchaseImport } from '@/purchase-import/entities/purchase-import.entit
 import { PurchaseImportItem } from '@/purchase-import/entities/purchase-import-item.entity';
 import { Notification } from '@/notifications/entities/notification.entity';
 import { PurchaseImportModule } from '@/purchase-import/purchase-import.module';
+import { HealthModule } from '@/health/health.module';
 
 @Module({
   imports: [
@@ -90,7 +91,7 @@ import { PurchaseImportModule } from '@/purchase-import/purchase-import.module';
           PurchaseImportItem,
           Notification,
         ],
-        // the schema changes only through migrations (`pnpm migration:run`, also the pre-deploy command), an entity change never touches the database
+        // the schema changes only through migrations (locally `pnpm migration:run`, in production the Northflank migration job), an entity change never touches the database
         synchronize: false,
       }),
     }),
@@ -113,6 +114,7 @@ import { PurchaseImportModule } from '@/purchase-import/purchase-import.module';
     StockAlertsModule,
     PurchaseImportModule,
     SeederModule,
+    HealthModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

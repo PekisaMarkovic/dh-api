@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { DataSource } from 'typeorm';
 import { config } from 'dotenv';
 import { useDatabaseSsl } from './ssl';
@@ -13,8 +14,10 @@ export default new DataSource({
   database: process.env.DB_NAME,
   // encrypted (sslmode=require) everywhere except locally, see useDatabaseSsl
   ssl: useDatabaseSsl((key) => process.env[key]),
-  entities: ['src/**/*.entity.ts'],
-  migrations: ['src/migrations/*.ts'],
+  // relative to this file, so it works from src (ts-node) and from dist (compiled)
+  entities: [join(__dirname, '../**/*.entity{.ts,.js}')],
+  migrations: [join(__dirname, '../migrations/*{.ts,.js}')],
   synchronize: false,
+  migrationsRun: false,
   logging: true,
 });
