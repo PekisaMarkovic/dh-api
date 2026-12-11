@@ -27,7 +27,10 @@ async function request(path, method = 'GET', body) {
   });
 
   if (!response.ok) {
-    throw new Error(`Northflank API: ${method} ${path}: ${response.status}`);
+    // the body says which field Northflank rejected
+    throw new Error(
+      `Northflank API: ${method} ${path}: ${response.status} ${await response.text()}`,
+    );
   }
 
   const result = await response.json();
@@ -90,7 +93,6 @@ async function main() {
   const internal = {
     id: SERVICE,
     branch: BRANCH,
-    buildSHA: SHA,
     buildId,
   };
 
