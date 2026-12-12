@@ -7,8 +7,13 @@ import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { getClientUrls, getDashboardUrl } from '@/common/helpers/url.helpers';
 import { AllExceptionsFilter } from '@/common/filters';
+import { AuthService } from '@/auth/services/auth.service';
+import {
+  isLocalEnvironment,
+  swaggerAuth,
+} from '@/auth/middleware/swagger-auth.middleware';
 
-// http://localhost:4200/api
+// http://localhost:4200 and http://localhost:4200/api (the documentation)
 async function bootstrap() {
   const baseUrl = 'api';
   const app = await NestFactory.create(AppModule);
@@ -35,10 +40,14 @@ async function bootstrap() {
 
   app.setGlobalPrefix(baseUrl);
 
+  // open locally, everywhere else only for a super admin of the app (HTTP Basic)
+  if (!isLocalEnvironment(configService.get<string>('ENVIROMENT'))) {
+    app.use(swaggerAuth(app.get(AuthService)));
+  }
+
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup(baseUrl, app, document);
-
-  app.getHttpAdapter().get('/swagger.json', (_, res) => res.json(document));
+  SwaggerModule.setup('', app, document, { jsonDocumentUrl: 'swagger.json' });
 
   app.enableCors({
     origin: origins,
