@@ -17,7 +17,7 @@ import {
   KnownDrink,
   PurchaseExtraction,
 } from '@/ai/ai.types';
-import { GeminiProvider } from '@/ai/providers/gemini.provider';
+import { GroqProvider } from '@/ai/providers/groq.provider';
 import {
   isRetryable,
   Semaphore,
@@ -26,8 +26,8 @@ import {
 } from '@/ai/helpers/limits.helpers';
 
 /**
- * The one place the app talks to an AI (Gemini). The model and the limits are in
- * ai.constants.ts, the key is GEMINI_API_KEY.
+ * The one place the app talks to an AI (Groq). The model and the limits are in
+ * ai.constants.ts, the key is GROQ_API_KEY.
  */
 @Injectable()
 export class AiService {
@@ -84,13 +84,13 @@ export class AiService {
 
   private getProvider(): AiProvider {
     if (!this.provider) {
-      const apiKey = this.configService.get<string>('GEMINI_API_KEY');
+      const apiKey = this.configService.get<string>('GROQ_API_KEY');
 
       if (!apiKey) {
-        throw new ServiceUnavailableException('GEMINI_API_KEY is not set');
+        throw new ServiceUnavailableException('GROQ_API_KEY is not set');
       }
 
-      this.provider = new GeminiProvider(apiKey, AI_MODEL);
+      this.provider = new GroqProvider(apiKey, AI_MODEL);
     }
 
     return this.provider;

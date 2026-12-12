@@ -11,6 +11,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { IMAGE_MAX_UPLOAD_BYTES } from '@/storage/storage.constants';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -50,7 +51,7 @@ export class PurchaseImportController {
     },
   })
   @UseInterceptors(
-    FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024 } }),
+    FileInterceptor('file', { limits: { fileSize: IMAGE_MAX_UPLOAD_BYTES } }),
   )
   parse(
     @Body() dto: ParsePurchaseDto,
@@ -58,6 +59,17 @@ export class PurchaseImportController {
     @CurrentUser() user: User,
   ) {
     return this.purchaseImportService.parse(dto.warehouseId, file, user);
+  }
+
+  @Post(':purchaseImportId/retry')
+  @ApiOperation({
+    summary: 'Read a failed document again, from the copy that was kept',
+  })
+  retry(
+    @Param('purchaseImportId', ParseIntPipe) purchaseImportId: number,
+    @CurrentUser() user: User,
+  ) {
+    return this.purchaseImportService.retry(purchaseImportId, user);
   }
 
   @Post('apply')

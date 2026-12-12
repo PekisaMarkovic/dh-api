@@ -49,6 +49,16 @@ export class StorageService {
     return `${this.rootFolder}/company-${name}-${company.companyId}/users/${userId}`;
   }
 
+  /** `production/company-knez-bar-3/ai-parsing/12`, the documents the AI could not read */
+  aiParsingFolder(
+    company: { companyId: number; name: string },
+    purchaseImportId: number,
+  ) {
+    const name = slugify({ text: company.name, truncate: 50 }) || 'company';
+
+    return `${this.rootFolder}/company-${name}-${company.companyId}/ai-parsing/${purchaseImportId}`;
+  }
+
   async upload(key: string, body: Buffer, contentType: string) {
     await this.s3().send(
       new PutObjectCommand({

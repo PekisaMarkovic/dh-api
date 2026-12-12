@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
 import {
+  BadGatewayException,
   BadRequestException,
   ConflictException,
   Injectable,
@@ -15,13 +16,16 @@ import { Drink } from '@/drinks/entities/drink.entity';
 import { WarehousesService } from '@/warehouses/services/warehouses.service';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { AiService } from '@/ai/ai.service';
-import { AI_MODEL } from '@/ai/ai.constants';
+import { AiFile } from '@/ai/ai.types';
+import { AI_IMAGE_MAX_SIDE, AI_MODEL } from '@/ai/ai.constants';
 import { statusOf } from '@/ai/helpers/limits.helpers';
 import { findBestMatch } from '@/purchase-import/helpers/match.helpers';
 import { ApplyPurchaseDto } from '@/purchase-import/dto/purchase-import.dto';
 import { PurchaseImport } from '@/purchase-import/entities/purchase-import.entity';
 import { PurchaseImportItem } from '@/purchase-import/entities/purchase-import-item.entity';
 import { PurchaseImportStatusEnums } from '@/purchase-import/enums/purchase-import-status.enum';
+import { ImageOptimizerService } from '@/storage/services/image-optimizer.service';
+import { StorageService } from '@/storage/services/storage.service';
 import { NotificationType } from '@/notifications/entities/notification.entity';
 import { NotificationsService } from '@/notifications/services/notifications.service';
 
@@ -67,12 +71,14 @@ export class PurchaseImportService {
     private readonly companiesService: CompaniesService,
     private readonly aiService: AiService,
     private readonly notificationsService: NotificationsService,
+    private readonly storageService: StorageService,
+    private readonly imageOptimizer: ImageOptimizerService,
   ) {}
 
   /**
    * Reads the document and matches every line to a drink of the warehouse.
    * The stock is not changed, the user checks the result first (see apply).
-   * The document itself is not kept. Every upload is remembered, also the ones that
+   * The document itself is kept only when the AI fails (in ai-parsing/, to check why). Every upload is remembered, also the ones that
    * failed: who sent it, the answer of the AI (JSON) and what was added to the stock.
    */
   async parse(warehouseId: number, file: Express.Multer.File, user: User) {
@@ -83,6 +89,8 @@ export class PurchaseImportService {
     if (!ALLOWED_TYPES.includes(file.mimetype)) {
       throw new BadRequestException('Only an image (jpg, png, webp) or a PDF');
     }
+
+    const aiFile = await this.toAiFile(file);
 
     // checks the warehouse belongs to the user's company
     const warehouse = await this.warehousesService.findOne(warehouseId, user);
@@ -101,6 +109,20 @@ export class PurchaseImportService {
       }),
     );
 
+    return this.read(record, file, aiFile, user);
+  }
+
+  /**
+   * Runs the AI over a document of a saved import and fills in its lines, or marks it as failed.
+   * Used by parse and by retry.
+   */
+  private async read(
+    record: PurchaseImport,
+    file: Express.Multer.File,
+    aiFile: AiFile,
+    user: User,
+  ) {
+    const { companyId, warehouseId } = record;
     const startedAt = Date.now();
 
     try {
@@ -110,7 +132,7 @@ export class PurchaseImportService {
         order: { name: 'ASC' },
       });
       const extraction = await this.aiService.extractPurchaseItems(
-        file,
+        aiFile,
         drinks.map(({ drinkId, name }) => ({ drinkId, name })),
       );
 
@@ -136,7 +158,7 @@ export class PurchaseImportService {
 
       // reading takes a while, the user may have left the page
       await this.notificationsService.notifyCompany({
-        companyId: warehouse.companyId,
+        companyId,
         type: NotificationType.PURCHASE_PARSED,
         entityId: record.purchaseImportId,
         data: {
@@ -161,9 +183,12 @@ export class PurchaseImportService {
         status: PurchaseImportStatusEnums.FAILED,
         durationMs: Date.now() - startedAt,
         ...describeAiFailure(error),
+        ...(record.fileKey
+          ? {}
+          : await this.keepFailedFile(record, companyId, file)),
       });
       await this.notificationsService.notifyCompany({
-        companyId: warehouse.companyId,
+        companyId,
         type: NotificationType.PURCHASE_FAILED,
         entityId: record.purchaseImportId,
         data: { title: file.originalname },
@@ -172,6 +197,45 @@ export class PurchaseImportService {
 
       throw error;
     }
+  }
+
+  /**
+   * Reads a failed document again, from the copy kept in ai-parsing/ (the user does not upload it again).
+   * @throws BadRequestException if the import did not fail or its document was not kept
+   */
+  async retry(purchaseImportId: number, user: User) {
+    const record = await this.findImport(purchaseImportId, user);
+
+    if (record.status !== PurchaseImportStatusEnums.FAILED || !record.fileUrl) {
+      throw new BadRequestException(
+        'Only a failed document that was kept can be read again',
+      );
+    }
+
+    const response = await fetch(record.fileUrl);
+
+    if (!response.ok) {
+      throw new BadGatewayException('The saved document could not be loaded');
+    }
+
+    const buffer = Buffer.from(await response.arrayBuffer());
+    const file = {
+      originalname: record.fileName,
+      mimetype: record.mimeType,
+      size: buffer.length,
+      buffer,
+    } as Express.Multer.File;
+    const aiFile = await this.toAiFile(file);
+
+    await this.importRepository.update(purchaseImportId, {
+      status: PurchaseImportStatusEnums.PARSING,
+      errorMessage: null,
+      aiResponse: null,
+      durationMs: null,
+      model: AI_MODEL,
+    });
+
+    return this.read({ ...record, model: AI_MODEL }, file, aiFile, user);
   }
 
   /**
@@ -365,6 +429,7 @@ export class PurchaseImportService {
       mimeType: record.mimeType,
       status: record.status,
       errorMessage: record.errorMessage,
+      fileUrl: record.fileUrl,
       warehouseId: record.warehouseId,
       warehouseName: record.warehouse?.name ?? '',
       userName: record.user
@@ -393,6 +458,45 @@ export class PurchaseImportService {
     await this.importRepository.softDelete({ purchaseImportId });
 
     return true;
+  }
+
+  /**
+   * A photo goes to the AI as a WebP: small enough for the limit of the AI (4 MB), and checked
+   * to be a real image (BadRequestException). A PDF goes as it is.
+   */
+  private async toAiFile(file: Express.Multer.File): Promise<AiFile> {
+    if (file.mimetype === 'application/pdf') {
+      return file;
+    }
+
+    const { buffer } = await this.imageOptimizer.toWebp(
+      file.buffer,
+      AI_IMAGE_MAX_SIDE,
+    );
+
+    return { mimetype: 'image/webp', buffer };
+  }
+
+  /** Saves the document of a failed import in the bucket; never throws, the real error must reach the user */
+  private async keepFailedFile(
+    record: PurchaseImport,
+    companyId: number,
+    file: Express.Multer.File,
+  ) {
+    try {
+      const company = await this.companiesService.findOne(companyId);
+      const extension =
+        file.mimetype === 'application/pdf'
+          ? 'pdf'
+          : file.mimetype.split('/')[1];
+      const fileKey = `${this.storageService.aiParsingFolder(company, record.purchaseImportId)}/${Date.now()}.${extension}`;
+
+      await this.storageService.upload(fileKey, file.buffer, file.mimetype);
+
+      return { fileKey, fileUrl: this.storageService.publicUrl(fileKey) };
+    } catch {
+      return {};
+    }
   }
 
   private async findImport(

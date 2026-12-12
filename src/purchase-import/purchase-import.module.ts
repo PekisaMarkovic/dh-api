@@ -8,6 +8,7 @@ import { WarehousesModule } from '@/warehouses/warehouses.module';
 import { PurchaseImportController } from '@/purchase-import/controllers/purchase-import.controller';
 import { PurchaseImportService } from '@/purchase-import/services/purchase-import.service';
 import { AiModule } from '@/ai/ai.module';
+import { StorageModule } from '@/storage/storage.module';
 import { NotificationsModule } from '@/notifications/notifications.module';
 
 @Module({
@@ -17,6 +18,7 @@ import { NotificationsModule } from '@/notifications/notifications.module';
     CompaniesModule,
     AiModule,
     NotificationsModule,
+    StorageModule,
   ],
   controllers: [PurchaseImportController],
   providers: [PurchaseImportService],

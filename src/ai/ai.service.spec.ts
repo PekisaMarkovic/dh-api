@@ -8,10 +8,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AiService } from '@/ai/ai.service';
 import { AI_MAX_RETRIES, AI_MODEL } from '@/ai/ai.constants';
 import { AiFile, PurchaseExtraction } from '@/ai/ai.types';
-import { GeminiProvider } from '@/ai/providers/gemini.provider';
+import { GroqProvider } from '@/ai/providers/groq.provider';
 import { sleep } from '@/ai/helpers/limits.helpers';
 
-jest.mock('@/ai/providers/gemini.provider');
+jest.mock('@/ai/providers/groq.provider');
 // the pauses between the retries would make the tests slow
 jest.mock('@/ai/helpers/limits.helpers', () => ({
   ...jest.requireActual('@/ai/helpers/limits.helpers'),
@@ -41,7 +41,7 @@ describe('AiService', () => {
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
 
     extractPurchaseItems = jest.fn();
-    (GeminiProvider as jest.Mock).mockImplementation(() => ({
+    (GroqProvider as jest.Mock).mockImplementation(() => ({
       extractPurchaseItems,
     }));
     configService = { get: jest.fn().mockReturnValue('secret-key') };
@@ -72,16 +72,16 @@ describe('AiService', () => {
       await service.extractPurchaseItems(file, drinks);
       await service.extractPurchaseItems(file, drinks);
 
-      expect(configService.get).toHaveBeenCalledWith('GEMINI_API_KEY');
-      expect(GeminiProvider).toHaveBeenCalledTimes(1);
-      expect(GeminiProvider).toHaveBeenCalledWith('secret-key', AI_MODEL);
+      expect(configService.get).toHaveBeenCalledWith('GROQ_API_KEY');
+      expect(GroqProvider).toHaveBeenCalledTimes(1);
+      expect(GroqProvider).toHaveBeenCalledWith('secret-key', AI_MODEL);
     });
 
     it('should throw ServiceUnavailableException when the key is not set', async () => {
       configService.get.mockReturnValue(undefined);
 
       await expect(service.extractPurchaseItems(file, drinks)).rejects.toThrow(
-        new ServiceUnavailableException('GEMINI_API_KEY is not set'),
+        new ServiceUnavailableException('GROQ_API_KEY is not set'),
       );
       expect(extractPurchaseItems).not.toHaveBeenCalled();
     });

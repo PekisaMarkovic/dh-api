@@ -102,6 +102,13 @@ export class PurchaseImport extends AuditEntity {
   aiResponse: unknown;
 
   @ApiProperty({ nullable: true })
+  /** The document itself, kept only when the AI failed, so the reason can be checked */
+  @Column({ name: 'file_key', type: 'varchar', length: 500, nullable: true })
+  fileKey: string | null;
+
+  @Column({ name: 'file_url', type: 'varchar', length: 1000, nullable: true })
+  fileUrl: string | null;
+
   @Column({ name: 'error_message', type: 'text', nullable: true })
   errorMessage: string | null;
 

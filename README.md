@@ -63,7 +63,7 @@ Please install with **pnpm**, not npm. There's a small patch in `patches/` that 
 | `R2_ENDPOINT`                                             | The S3 address of R2 (`https://<account>.r2.cloudflarestorage.com`). If it ends with the bucket name, that part is ignored.                                                                                                                         |
 | `R2_PUBLIC_URL`                                           | The public address of the bucket (`https://pub-....r2.dev` or your own domain such as `https://images.drinkhouse.rs`). A picture's address is this plus its key. Only keys are stored, so changing it moves every picture at once.                  |
 | `REVALIDATE_SECRET`                                       | A secret shared with the shop sites. After a change in the dashboard the API calls `<APP_CLIENT>/api/revalidate` with it, so the change shows immediately. Use the same value in `dh-client`. Without it, changes show up within a minute or so.    |
-| `GEMINI_API_KEY`                                          | A Google Gemini key (aistudio.google.com/apikey), used to read uploaded purchase documents. Without it the import answers `503`, everything else works.                                                                                             |
+| `GROQ_API_KEY`                                          | A Groq key (console.groq.com/keys), used to read uploaded purchase documents. Without it the import answers `503`, everything else works.                                                                                             |
 
 **Production rules.** With `ENVIROMENT=production` the API refuses to start if `APP_DASHBOARD` is empty or points to `localhost`, it won't send emails without `BREVO_API_KEY`, and the daily low stock email only goes out from a production server, so a local copy never writes to real people. Outside production every email subject starts with `[LOCAL]`.
 
@@ -150,13 +150,13 @@ Inviting the same email again replaces the pending invitation. An email that alr
 
 An admin uploads a photo or PDF of a purchase invoice. Only the drink names and quantities are used.
 
-1. `POST /purchase-import/parse` takes a multipart `file` (jpg, png, webp or pdf, up to 10 MB) and a `warehouseId`. Gemini reads the document and returns its lines, plus a title like `PRIVATNA ZURKA Predracun 40/26` (the file name is used if there isn't one). Each line is matched to a drink in that warehouse by name, ignoring word order, case and diacritics. **The stock doesn't change yet.**
+1. `POST /purchase-import/parse` takes a multipart `file` (jpg, png, webp or pdf, up to 5 MB) and a `warehouseId`. Groq reads the document and returns its lines, plus a title like `PRIVATNA ZURKA Predracun 40/26` (the file name is used if there isn't one). Each line is matched to a drink in that warehouse by name, ignoring word order, case and diacritics. **The stock doesn't change yet.**
 2. The admin reviews the result: they can change the matched drink or the quantity of any line, or skip lines.
 3. `POST /purchase-import/apply` adds the reviewed lines to the stock in one transaction, all or nothing. A document can be added **in parts**, so skipped lines can be added later. A line that was already added is rejected with `409`, so nothing is ever counted twice.
 
 The tables `purchase_imports` and `purchase_import_items` remember who uploaded what and when, for which warehouse, the file name, size and SHA-256, the status (`parsing`, `parsed`, `failed`, `applied`), the model, how long it took, any error, **the raw AI answer as JSON** (`ai_response`), and for every line what the AI read, what it was matched to and what was actually added. **The document itself is never stored.** It only exists in memory while it's being read, because it holds customer data. The history is `GET /purchase-import` (paginated, searchable by title or file name), a single upload is `GET /purchase-import/:id`, and `DELETE` removes it from the history (the stock that was added stays).
 
-The AI code lives in `src/ai`: `AiService` handles limits and retries, and `providers/gemini.provider.ts` talks to Gemini. The model, the limit of 2 parallel requests and 3 retries (waiting 1, 2 and 4 seconds, on `429` and `5xx`) are constants in `src/ai/ai.constants.ts`. The only setting from the environment is `GEMINI_API_KEY`. A missing or wrong key, or an exhausted quota, gives `503`, and any other failure gives `502`.
+The AI code lives in `src/ai`: `AiService` handles limits and retries, and `providers/groq.provider.ts` talks to Groq. The model, the limit of 2 parallel requests and 3 retries (waiting 1, 2 and 4 seconds, on `429` and `5xx`) are constants in `src/ai/ai.constants.ts`. The only setting from the environment is `GROQ_API_KEY`. A missing or wrong key, or an exhausted quota, gives `503`, and any other failure gives `502`.
 
 ### Pictures (Cloudflare R2)
 
@@ -250,7 +250,7 @@ src/
   purchase-import/   importing goods from a document: parse, apply, history
   clients/           shop sites: what the admin edits, the public routes, contact messages, publishing
   storage/           Cloudflare R2, WebP conversion, the images table
-  ai/                the AI (Gemini): service, provider, constants
+  ai/                the AI (Groq): service, provider, constants
   stock-alerts/      the daily low stock email
   pdf/               the PDF generator, amount in words
   mailer/            BrevoService, MailerService, templates and their texts
@@ -302,7 +302,7 @@ When you add a feature, test the happy path, every error it can throw, and the r
 | Build                  | the default (`pnpm install`, `pnpm build`)                                                                                                                                                        |
 | **Pre-deploy command** | `pnpm test && pnpm migration:run`                                                                                                                                                                 |
 | Start                  | the default (`pnpm start`, which is `node dist/main`)                                                                                                                                             |
-| Variables              | everything from the table above, with `ENVIROMENT=production`, a real `APP_DASHBOARD`, the sites' domains in `APP_CLIENT`, the `BREVO_*` values, `GEMINI_API_KEY`, `R2_*` and `REVALIDATE_SECRET` |
+| Variables              | everything from the table above, with `ENVIROMENT=production`, a real `APP_DASHBOARD`, the sites' domains in `APP_CLIENT`, the `BREVO_*` values, `GROQ_API_KEY`, `R2_*` and `REVALIDATE_SECRET` |
 
 The pre-deploy command runs between the build and the start. If a test or a migration fails, the new version isn't started and the old one keeps running. **Don't put it in "Custom Start Command"**: the container would run the tests, exit, and the API would never start. Another option is to run the tests on GitHub and turn on **Wait for CI** in Railway.
 
@@ -336,4 +336,4 @@ To point a script at another database, pass `--dsn "postgresql://..."` rather th
 - **Test with the real build** when something behaves differently in production: run `pnpm build` and `node dist/main`, not just `ts-node`.
 - **Don't import `Response` from `express` as a value** in a controller. With decorators it turns into a `require('express')`, which pnpm doesn't expose. Use `import type`.
 - **`tsconfig.json` lists its `types`** (`node`, `jest`, `multer`). TypeScript 6, which VS Code ships with, no longer picks up `@types` packages by itself, so without the list the editor doesn't know `describe` or `Express.Multer`. Add any new global type package there.
-- **The AI isn't always available.** Gemini can answer `503` when it's busy (the retries cover short spikes) or `429` when the quota runs out. If you change the model in `ai.constants.ts`, try it with a real document first.
+- **The AI isn't always available.** Groq can answer `503` when it's busy (the retries cover short spikes) or `429` when the quota runs out. If you change the model in `ai.constants.ts`, try it with a real document first.

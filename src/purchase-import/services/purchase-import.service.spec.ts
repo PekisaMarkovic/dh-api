@@ -12,13 +12,15 @@ import { paginate } from 'nestjs-typeorm-paginate';
 import { AiService } from '@/ai/ai.service';
 import { NotificationType } from '@/notifications/entities/notification.entity';
 import { NotificationsService } from '@/notifications/services/notifications.service';
-import { AI_MODEL } from '@/ai/ai.constants';
+import { AI_IMAGE_MAX_SIDE, AI_MODEL } from '@/ai/ai.constants';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { Drink } from '@/drinks/entities/drink.entity';
 import { PurchaseImport } from '@/purchase-import/entities/purchase-import.entity';
 import { PurchaseImportItem } from '@/purchase-import/entities/purchase-import-item.entity';
 import { PurchaseImportStatusEnums } from '@/purchase-import/enums/purchase-import-status.enum';
 import { PurchaseImportService } from '@/purchase-import/services/purchase-import.service';
+import { ImageOptimizerService } from '@/storage/services/image-optimizer.service';
+import { StorageService } from '@/storage/services/storage.service';
 import { User } from '@/users/entities/user.entity';
 import { WarehousesService } from '@/warehouses/services/warehouses.service';
 
@@ -47,7 +49,13 @@ describe('PurchaseImportService', () => {
   // the manager of the transaction of apply
   let manager: { find: jest.Mock; increment: jest.Mock; update: jest.Mock };
   let warehousesService: { findOne: jest.Mock };
-  let companiesService: { assertCanAccess: jest.Mock };
+  let companiesService: { assertCanAccess: jest.Mock; findOne: jest.Mock };
+  let imageOptimizer: { toWebp: jest.Mock };
+  let storageService: {
+    aiParsingFolder: jest.Mock;
+    upload: jest.Mock;
+    publicUrl: jest.Mock;
+  };
   let aiService: { extractPurchaseItems: jest.Mock };
 
   const user = { userId: 7, companyId: 1, roles: [] } as unknown as User;
@@ -96,7 +104,20 @@ describe('PurchaseImportService', () => {
     warehousesService = {
       findOne: jest.fn().mockResolvedValue({ warehouseId: 5, companyId: 1 }),
     };
-    companiesService = { assertCanAccess: jest.fn() };
+    companiesService = {
+      assertCanAccess: jest.fn(),
+      findOne: jest.fn().mockResolvedValue({ companyId: 1, name: 'Knez' }),
+    };
+    imageOptimizer = {
+      toWebp: jest.fn().mockResolvedValue({ buffer: Buffer.from('webp') }),
+    };
+    storageService = {
+      aiParsingFolder: jest
+        .fn()
+        .mockReturnValue('local/company-knez-1/ai-parsing/10'),
+      upload: jest.fn().mockResolvedValue(undefined),
+      publicUrl: jest.fn((key: string) => `https://cdn/${key}`),
+    };
     aiService = { extractPurchaseItems: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -115,6 +136,8 @@ describe('PurchaseImportService', () => {
         { provide: CompaniesService, useValue: companiesService },
         { provide: AiService, useValue: aiService },
         { provide: NotificationsService, useValue: notificationsService },
+        { provide: StorageService, useValue: storageService },
+        { provide: ImageOptimizerService, useValue: imageOptimizer },
       ],
     }).compile();
 
@@ -276,6 +299,37 @@ describe('PurchaseImportService', () => {
       );
     });
 
+    it('should send a photo to the AI as a WebP, so it fits the limit of the AI', async () => {
+      aiService.extractPurchaseItems.mockResolvedValue(extraction);
+      const photo = {
+        ...file,
+        mimetype: 'image/jpeg',
+        buffer: Buffer.from('jpg'),
+      } as Express.Multer.File;
+
+      await service.parse(5, photo, user);
+
+      expect(imageOptimizer.toWebp).toHaveBeenCalledWith(
+        photo.buffer,
+        AI_IMAGE_MAX_SIDE,
+      );
+      expect(aiService.extractPurchaseItems).toHaveBeenCalledWith(
+        { mimetype: 'image/webp', buffer: Buffer.from('webp') },
+        expect.anything(),
+      );
+    });
+
+    it('should reject a photo that is not an image, before anything is saved', async () => {
+      imageOptimizer.toWebp.mockRejectedValue(new BadRequestException());
+      const photo = { ...file, mimetype: 'image/png' } as Express.Multer.File;
+
+      await expect(service.parse(5, photo, user)).rejects.toThrow(
+        BadRequestException,
+      );
+
+      expect(importRepository.save).not.toHaveBeenCalled();
+    });
+
     it('should remember the failure and throw the error again when the AI fails', async () => {
       const error = new BadGatewayException('The document could not be read');
       aiService.extractPurchaseItems.mockRejectedValue(error);
@@ -296,6 +350,48 @@ describe('PurchaseImportService', () => {
           onlyUserId: user.userId,
         }),
       );
+    });
+
+    it('should keep the document of a failed import in the bucket', async () => {
+      aiService.extractPurchaseItems.mockRejectedValue(new Error('boom'));
+
+      await expect(service.parse(5, file, user)).rejects.toThrow();
+
+      const key = storageService.upload.mock.calls[0][0] as string;
+      expect(key).toMatch(/^local\/company-knez-1\/ai-parsing\/10\/\d+\./);
+      expect(storageService.upload).toHaveBeenCalledWith(
+        key,
+        file.buffer,
+        file.mimetype,
+      );
+      expect(importRepository.update).toHaveBeenCalledWith(
+        10,
+        expect.objectContaining({
+          fileKey: key,
+          fileUrl: `https://cdn/${key}`,
+        }),
+      );
+    });
+
+    it('should still fail with the real error when the document can not be saved', async () => {
+      const error = new Error('boom');
+      aiService.extractPurchaseItems.mockRejectedValue(error);
+      storageService.upload.mockRejectedValue(new Error('bucket down'));
+
+      await expect(service.parse(5, file, user)).rejects.toBe(error);
+
+      expect(importRepository.update).toHaveBeenCalledWith(
+        10,
+        expect.objectContaining({ status: PurchaseImportStatusEnums.FAILED }),
+      );
+    });
+
+    it('should not keep the document when the AI reads it', async () => {
+      aiService.extractPurchaseItems.mockResolvedValue(extraction);
+
+      await service.parse(5, file, user);
+
+      expect(storageService.upload).not.toHaveBeenCalled();
     });
 
     it('should save the real reason and the answer of the AI under the error', async () => {
@@ -333,6 +429,95 @@ describe('PurchaseImportService', () => {
         errorMessage: string;
       };
       expect(errorMessage).toHaveLength(2000);
+    });
+  });
+
+  describe('retry', () => {
+    const failed = {
+      purchaseImportId: 10,
+      companyId: 1,
+      warehouseId: 5,
+      userId: 7,
+      fileName: 'petar.pdf',
+      mimeType: 'application/pdf',
+      status: PurchaseImportStatusEnums.FAILED,
+      fileKey: 'local/x/1.pdf',
+      fileUrl: 'https://cdn/local/x/1.pdf',
+    };
+    const extraction = {
+      title: 'ZURKA',
+      items: [{ name: 'FANTA', quantity: 2, drinkId: 128 }],
+      raw: {},
+    };
+
+    beforeEach(() => {
+      importRepository.findOne.mockResolvedValue(failed);
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        arrayBuffer: () => Promise.resolve(Buffer.from('%PDF').buffer),
+      }) as unknown as typeof fetch;
+    });
+
+    it('should read the kept document again and mark it as parsed', async () => {
+      aiService.extractPurchaseItems.mockResolvedValue(extraction);
+
+      const result = await service.retry(10, user);
+
+      expect(global.fetch).toHaveBeenCalledWith(failed.fileUrl);
+      expect(importRepository.update).toHaveBeenCalledWith(
+        10,
+        expect.objectContaining({
+          status: PurchaseImportStatusEnums.PARSING,
+          errorMessage: null,
+        }),
+      );
+      expect(importRepository.update).toHaveBeenCalledWith(
+        10,
+        expect.objectContaining({ status: PurchaseImportStatusEnums.PARSED }),
+      );
+      expect(result.items).toHaveLength(1);
+      expect(storageService.upload).not.toHaveBeenCalled();
+    });
+
+    it('should not save the document again when the retry fails too', async () => {
+      aiService.extractPurchaseItems.mockRejectedValue(new Error('boom'));
+
+      await expect(service.retry(10, user)).rejects.toThrow('boom');
+
+      expect(importRepository.update).toHaveBeenLastCalledWith(
+        10,
+        expect.objectContaining({ status: PurchaseImportStatusEnums.FAILED }),
+      );
+      expect(storageService.upload).not.toHaveBeenCalled();
+    });
+
+    it('should refuse a document that did not fail', async () => {
+      importRepository.findOne.mockResolvedValue({
+        ...failed,
+        status: PurchaseImportStatusEnums.PARSED,
+      });
+
+      await expect(service.retry(10, user)).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('should refuse a failed document that was not kept', async () => {
+      importRepository.findOne.mockResolvedValue({ ...failed, fileUrl: null });
+
+      await expect(service.retry(10, user)).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('should fail when the kept document can not be loaded', async () => {
+      global.fetch = jest
+        .fn()
+        .mockResolvedValue({ ok: false }) as unknown as typeof fetch;
+
+      await expect(service.retry(10, user)).rejects.toThrow(
+        BadGatewayException,
+      );
     });
   });
 
