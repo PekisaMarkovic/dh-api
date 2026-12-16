@@ -47,6 +47,7 @@ describe('PackagingService.addReturn', () => {
       2,
       null,
       40,
+      null,
     ]);
     expect(manager.insert).toHaveBeenCalledWith(
       expect.anything(),
@@ -65,4 +66,28 @@ describe('PackagingService.addReturn', () => {
       expect(manager.insert).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('PackagingService.findBalances', () => {
+  const query = jest.fn();
+  const service = new PackagingService(
+    { manager: { query } } as unknown as Repository<Drink>,
+    {} as CompaniesService,
+  );
+
+  it('should return the asked page of the filtered balances', async () => {
+    query
+      .mockResolvedValueOnce([{ quantity: 3 }])
+      .mockResolvedValueOnce([{ total: 11 }]);
+
+    const page = await service.findBalances({ companyId: 1 } as User, {
+      page: 2,
+      limit: 10,
+      customerName: '-',
+      drinkId: 2,
+    });
+
+    expect(query.mock.calls[0][1]).toEqual([1, 2, null, null, '-', 10, 10]);
+    expect(page.meta).toMatchObject({ totalItems: 11, totalPages: 2 });
+  });
 });

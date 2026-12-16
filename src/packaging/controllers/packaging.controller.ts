@@ -6,10 +6,13 @@ import {
   Param,
   ParseIntPipe,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Roles } from '@/auth/decorators';
 import { ClientRoleEnums } from '@/auth/enums';
+import { PaginationQueryDto } from '@/common/dto/pagination-query.dto';
+import { FindBalancesDto } from '@/packaging/dto/find-balances.dto';
 import {
   CreatePackagingReturnDto,
   AddPackagingDto,
@@ -24,9 +27,9 @@ export class PackagingController {
   constructor(private readonly packagingService: PackagingService) {}
 
   @Get()
-  @ApiOperation({ summary: 'The drinks with returnable packaging' })
-  findAll(@CurrentUser() user: User) {
-    return this.packagingService.findAll(user);
+  @ApiOperation({ summary: 'A page of the drinks with returnable packaging' })
+  findAll(@CurrentUser() user: User, @Query() query: PaginationQueryDto) {
+    return this.packagingService.findAll(user, query);
   }
 
   @Get('options')
@@ -36,9 +39,15 @@ export class PackagingController {
   }
 
   @Get('balances')
-  @ApiOperation({ summary: 'What each customer has to bring back' })
-  findBalances(@CurrentUser() user: User) {
-    return this.packagingService.findBalances(user);
+  @ApiOperation({ summary: 'A page of what each customer has to bring back' })
+  findBalances(@CurrentUser() user: User, @Query() query: FindBalancesDto) {
+    return this.packagingService.findBalances(user, query);
+  }
+
+  @Get('balances/filters')
+  @ApiOperation({ summary: 'The buyers and drinks of the balances' })
+  findBalanceFilters(@CurrentUser() user: User) {
+    return this.packagingService.findBalanceFilters(user);
   }
 
   @Post('returns')

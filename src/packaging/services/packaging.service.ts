@@ -4,9 +4,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { paginate, Pagination } from 'nestjs-typeorm-paginate';
 import { EntityManager, Repository } from 'typeorm';
+import { PaginationQueryDto } from '@/common/dto/pagination-query.dto';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { Drink } from '@/drinks/entities/drink.entity';
+import { FindBalancesDto } from '@/packaging/dto/find-balances.dto';
 import { CreatePackagingReturnDto } from '@/packaging/dto/packaging.dto';
 import { PackagingReturn } from '@/packaging/entities/packaging-return.entity';
 import { User } from '@/users/entities/user.entity';
@@ -21,6 +24,13 @@ export type PackagingBalance = {
   quantity: number;
 };
 
+type BalanceFilter = {
+  drinkId?: number | null;
+  customerId?: number | null;
+  proformaId?: number | null;
+  customerName?: string | null;
+};
+
 @Injectable()
 export class PackagingService {
   constructor(
@@ -29,14 +39,14 @@ export class PackagingService {
     private readonly companiesService: CompaniesService,
   ) {}
 
-  /** The drinks with returnable packaging */
-  findAll(user: User) {
-    return this.findDrinks(user, true);
+  /** A page of the drinks with returnable packaging */
+  findAll(user: User, query: PaginationQueryDto) {
+    return paginate(this.drinkRepository, query, this.drinksOf(user, true));
   }
 
   /** The drinks that can still be added */
   findOptions(user: User) {
-    return this.findDrinks(user, false);
+    return this.drinkRepository.find(this.drinksOf(user, false));
   }
 
   /** Turns the packaging of a drink on or off, what customers already owe stays */
@@ -53,18 +63,59 @@ export class PackagingService {
     return true;
   }
 
-  private findDrinks(user: User, hasPackaging: boolean) {
-    return this.drinkRepository.find({
+  private drinksOf(user: User, hasPackaging: boolean) {
+    return {
       select: { drinkId: true, code: true, name: true },
       where: { companyId: user.companyId ?? -1, hasPackaging },
-      order: { createdAt: 'DESC', drinkId: 'DESC' },
+      order: { createdAt: 'DESC' as const, drinkId: 'DESC' as const },
       loadEagerRelations: false,
+    };
+  }
+
+  /** A page of who has to bring back what, optionally of one buyer and one drink */
+  async findBalances(user: User, query: FindBalancesDto) {
+    const { page, limit } = query;
+    const { sql, params } = this.balancesQuery(user.companyId ?? -1, {
+      drinkId: query.drinkId,
+      customerName: query.customerName,
+    });
+    const { manager } = this.drinkRepository;
+    const [items, [{ total }]] = await Promise.all([
+      manager.query<PackagingBalance[]>(`${sql} LIMIT $6 OFFSET $7`, [
+        ...params,
+        limit,
+        (page - 1) * limit,
+      ]),
+      manager.query<{ total: number }[]>(
+        `SELECT COUNT(*)::int AS "total" FROM (${sql}) balances`,
+        params,
+      ),
+    ]);
+
+    return new Pagination(items, {
+      totalItems: total,
+      itemCount: items.length,
+      itemsPerPage: limit,
+      totalPages: Math.ceil(total / limit),
+      currentPage: page,
     });
   }
 
-  /** Who has to bring back what */
-  findBalances(user: User) {
-    return this.balances(this.drinkRepository.manager, user.companyId ?? -1);
+  /** The buyers and the drinks something is owed for: the options of the two filters */
+  async findBalanceFilters(user: User) {
+    const balances = await this.balances(
+      this.drinkRepository.manager,
+      user.companyId ?? -1,
+    );
+    const drinks = new Map(balances.map((b) => [b.drinkId, b.drinkName]));
+    const byName = (a: string, b: string) => a.localeCompare(b);
+
+    return {
+      buyers: [...new Set(balances.map((b) => b.customerName))].sort(byName),
+      drinks: [...drinks]
+        .map(([drinkId, name]) => ({ drinkId, name }))
+        .sort((a, b) => byName(a.name, b.name)),
+    };
   }
 
   /**
@@ -90,13 +141,11 @@ export class PackagingService {
       const customerId = dto.customerId ?? null;
       const proformaId = customerId === null ? (dto.proformaId ?? null) : null;
 
-      const [balance] = await this.balances(
-        manager,
-        companyId,
-        dto.drinkId,
+      const [balance] = await this.balances(manager, companyId, {
+        drinkId: dto.drinkId,
         customerId,
         proformaId,
-      );
+      });
 
       if (dto.quantity > (balance?.quantity ?? 0)) {
         throw new BadRequestException(
@@ -120,12 +169,19 @@ export class PackagingService {
   private balances(
     manager: EntityManager,
     companyId: number,
-    drinkId: number | null = null,
-    customerId: number | null = null,
-    proformaId: number | null = null,
+    filter: BalanceFilter = {},
   ): Promise<PackagingBalance[]> {
-    return manager.query(
-      `SELECT t.customer_id AS "customerId", t.proforma_id AS "proformaId",
+    const { sql, params } = this.balancesQuery(companyId, filter);
+
+    return manager.query(sql, params);
+  }
+
+  private balancesQuery(
+    companyId: number,
+    { drinkId, customerId, proformaId, customerName }: BalanceFilter,
+  ) {
+    return {
+      sql: `SELECT t.customer_id AS "customerId", t.proforma_id AS "proformaId",
               COALESCE(c.name, t.typed_name, '-') AS "customerName",
               t.drink_id AS "drinkId", d.name AS "drinkName",
               SUM(t.quantity)::int AS "quantity"
@@ -154,10 +210,17 @@ export class PackagingService {
        WHERE ($2::int IS NULL OR t.drink_id = $2)
          AND ($3::int IS NULL OR t.customer_id = $3)
          AND ($4::int IS NULL OR t.proforma_id = $4)
+         AND ($5::text IS NULL OR COALESCE(c.name, t.typed_name, '-') = $5)
        GROUP BY t.customer_id, c.name, t.proforma_id, t.typed_name, t.drink_id, d.name
        HAVING SUM(t.quantity) <> 0
        ORDER BY MAX(t.created_at) DESC NULLS LAST, t.proforma_id DESC, t.drink_id DESC`,
-      [companyId, drinkId, customerId, proformaId],
-    );
+      params: [
+        companyId,
+        drinkId ?? null,
+        customerId ?? null,
+        proformaId ?? null,
+        customerName ?? null,
+      ],
+    };
   }
 }
