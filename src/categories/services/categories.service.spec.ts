@@ -87,7 +87,7 @@ describe('CategoriesService', () => {
   });
 
   describe('findAll', () => {
-    it('should return the categories of the company of the user by name, with the number of their drinks', async () => {
+    it('should return the categories of the company of the user newest first, with the number of their drinks', async () => {
       categoryRepository.find.mockResolvedValue([
         category({ categoryId: 1, name: 'Pivo' }),
         category({ categoryId: 2, name: 'Vino' }),
@@ -100,7 +100,7 @@ describe('CategoriesService', () => {
 
       expect(categoryRepository.find).toHaveBeenCalledWith({
         where: { companyId: 1 },
-        order: { name: 'ASC', categoryId: 'ASC' },
+        order: { createdAt: 'DESC', categoryId: 'DESC' },
       });
       expect(result.map((c) => [c.name, c.drinksCount])).toEqual([
         ['Pivo', 12],

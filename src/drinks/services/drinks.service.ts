@@ -15,7 +15,7 @@ import { CompaniesService } from '@/companies/services/companies.service';
 import { WarehousesService } from '@/warehouses/services/warehouses.service';
 import { CreateDrinkDto, UpdateDrinkDto } from '@/drinks/dto/drink.dto';
 import { DrinkStockLevel, FindDrinksDto } from '@/drinks/dto/find-drinks.dto';
-import { drinkOrder } from '@/drinks/drink.order';
+import { dashboardDrinkOrder } from '@/drinks/drink.order';
 import { toLikePattern } from '@/common/helpers';
 import { StorageService } from '@/storage/services/storage.service';
 import { ImagesService } from '@/storage/services/images.service';
@@ -59,7 +59,7 @@ export class DrinksService {
             { ...base, code: ILike(pattern) },
           ]
         : base,
-      order: drinkOrder(query.sort),
+      order: dashboardDrinkOrder(query.sort),
       relations: { categories: true },
     });
 

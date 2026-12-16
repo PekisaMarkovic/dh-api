@@ -110,7 +110,7 @@ describe('CompaniesService', () => {
 
       expect(companyRepository.find).toHaveBeenCalledWith({
         where: { companyId: 1 },
-        order: { name: 'ASC' },
+        order: { createdAt: 'DESC', companyId: 'DESC' },
       });
     });
 
@@ -127,7 +127,7 @@ describe('CompaniesService', () => {
 
       expect(companyRepository.find).toHaveBeenCalledWith({
         where: {},
-        order: { name: 'ASC' },
+        order: { createdAt: 'DESC', companyId: 'DESC' },
       });
     });
   });

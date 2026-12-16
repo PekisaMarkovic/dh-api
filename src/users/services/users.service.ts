@@ -278,7 +278,7 @@ export class UsersService {
   }
 
   /**
-   * A page of the users of a company sorted by first name,
+   * A page of the users of a company, newest first,
    * searched by first name, last name or email
    */
   async getUsersPageByCompany(companyId: number, query: PaginationQueryDto) {
@@ -287,8 +287,8 @@ export class UsersService {
       .createQueryBuilder('user')
       .where('user.companyId = :companyId', { companyId })
       .leftJoinAndSelect('user.roles', 'role')
-      .orderBy('user.firstName', 'ASC')
-      .addOrderBy('user.userId', 'ASC');
+      .orderBy('user.createdAt', 'DESC')
+      .addOrderBy('user.userId', 'DESC');
 
     if (pattern) {
       qb.andWhere(

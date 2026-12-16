@@ -50,7 +50,8 @@ export const DrinkSortQuery = () =>
   applyDecorators(
     ApiPropertyOptional({
       enum: DrinkSort,
-      description: 'Sort by price; without it the drinks are sorted by name',
+      description:
+        'Sort by price; without it: newest first in the dashboard, by name on the site',
     }),
     IsOptional(),
     IsEnum(DrinkSort),

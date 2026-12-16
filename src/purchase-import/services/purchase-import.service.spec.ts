@@ -914,7 +914,7 @@ describe('PurchaseImportService', () => {
       expect(result.drinks).toEqual(drinks);
       expect(drinkRepository.find).toHaveBeenCalledWith({
         where: { warehouseId: 5 },
-        order: { name: 'ASC' },
+        order: { createdAt: 'DESC', drinkId: 'DESC' },
       });
     });
 

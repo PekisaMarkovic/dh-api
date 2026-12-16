@@ -129,7 +129,7 @@ describe('DrinksService', () => {
   describe('findAll', () => {
     const whereOf = () => (paginate as jest.Mock).mock.calls[0][2].where;
 
-    it('should return the drinks of the company of the user sorted by name', async () => {
+    it('should return the drinks of the company of the user, newest first', async () => {
       await service.findAll(user, query);
 
       expect(paginate).toHaveBeenCalledWith(
@@ -137,7 +137,7 @@ describe('DrinksService', () => {
         query,
         expect.objectContaining({
           where: { companyId: 1 },
-          order: { name: 'ASC', drinkId: 'ASC' },
+          order: { createdAt: 'DESC', drinkId: 'DESC' },
         }),
       );
     });
@@ -208,13 +208,13 @@ describe('DrinksService', () => {
       expect(whereOf()[1]).toHaveProperty('code');
     });
 
-    it('should sort by price, then by name', async () => {
+    it('should sort by price, then newest first', async () => {
       await service.findAll(user, { ...query, sort: DrinkSort.PRICE_DESC });
 
       expect((paginate as jest.Mock).mock.calls[0][2].order).toEqual({
         price: 'DESC',
-        name: 'ASC',
-        drinkId: 'ASC',
+        createdAt: 'DESC',
+        drinkId: 'DESC',
       });
     });
 

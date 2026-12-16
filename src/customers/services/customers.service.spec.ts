@@ -122,7 +122,7 @@ describe('CustomersService', () => {
         query,
         expect.objectContaining({
           where: { companyId: 1 },
-          order: { name: 'ASC', customerId: 'ASC' },
+          order: { createdAt: 'DESC', customerId: 'DESC' },
         }),
       );
     });
@@ -154,7 +154,7 @@ describe('CustomersService', () => {
       expect(customerRepository.find).toHaveBeenCalledWith({
         select: { customerId: true, name: true },
         where: { companyId: 1 },
-        order: { name: 'ASC', customerId: 'ASC' },
+        order: { createdAt: 'DESC', customerId: 'DESC' },
       });
     });
   });

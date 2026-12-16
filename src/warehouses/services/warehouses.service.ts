@@ -35,7 +35,7 @@ export class WarehousesService {
 
     const warehouses = await this.warehouseRepository.find({
       where: companyId ? { companyId } : {},
-      order: { isDefault: 'DESC', name: 'ASC', warehouseId: 'ASC' },
+      order: { createdAt: 'DESC', warehouseId: 'DESC' },
     });
 
     if (!warehouses.length) {

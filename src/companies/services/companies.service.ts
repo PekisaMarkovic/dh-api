@@ -57,7 +57,7 @@ export class CompaniesService {
 
     return this.companyRepository.find({
       where: isSuperAdmin ? {} : { companyId: user.companyId ?? -1 },
-      order: { name: 'ASC' },
+      order: { createdAt: 'DESC', companyId: 'DESC' },
     });
   }
 

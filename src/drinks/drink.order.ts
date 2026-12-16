@@ -8,3 +8,12 @@ export const drinkOrder = (sort?: DrinkSort): FindOptionsOrder<Drink> => ({
   name: 'ASC',
   drinkId: 'ASC',
 });
+
+/** The dashboard: newest first, or by price when asked */
+export const dashboardDrinkOrder = (
+  sort?: DrinkSort,
+): FindOptionsOrder<Drink> => ({
+  ...(sort ? { price: sort === DrinkSort.PRICE_DESC ? 'DESC' : 'ASC' } : {}),
+  createdAt: 'DESC',
+  drinkId: 'DESC',
+});

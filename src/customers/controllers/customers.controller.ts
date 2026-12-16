@@ -29,7 +29,7 @@ export class CustomersController {
 
   @Get()
   @ApiOperation({
-    summary: 'A page of customers sorted by name, optionally searched by name',
+    summary: 'A page of customers, newest first, optionally searched by name',
   })
   findAll(@CurrentUser() user: User, @Query() query: PaginationQueryDto) {
     return this.customersService.findAll(user, query);

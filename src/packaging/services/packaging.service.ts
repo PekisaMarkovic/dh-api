@@ -57,7 +57,7 @@ export class PackagingService {
     return this.drinkRepository.find({
       select: { drinkId: true, code: true, name: true },
       where: { companyId: user.companyId ?? -1, hasPackaging },
-      order: { name: 'ASC', drinkId: 'ASC' },
+      order: { createdAt: 'DESC', drinkId: 'DESC' },
       loadEagerRelations: false,
     });
   }
@@ -133,7 +133,7 @@ export class PackagingService {
          SELECT pr.customer_id,
                 CASE WHEN pr.customer_id IS NULL THEN pr.proforma_id END AS proforma_id,
                 CASE WHEN pr.customer_id IS NULL THEN pr.customer_name END AS typed_name,
-                i.drink_id, i.quantity
+                i.drink_id, i.quantity, pr.created_at
          FROM proforma_items i
          JOIN proformas pr ON pr.proforma_id = i.proforma_id
          WHERE pr.company_id = $1 AND pr.status <> 'returned' AND pr.deleted_at IS NULL
@@ -143,7 +143,7 @@ export class PackagingService {
          SELECT CASE WHEN r.proforma_id IS NULL THEN r.customer_id ELSE pr.customer_id END,
                 CASE WHEN pr.customer_id IS NULL THEN pr.proforma_id END,
                 CASE WHEN pr.customer_id IS NULL THEN pr.customer_name END,
-                r.drink_id, -r.quantity
+                r.drink_id, -r.quantity, NULL
          FROM packaging_returns r
          LEFT JOIN proformas pr ON pr.proforma_id = r.proforma_id
          WHERE r.company_id = $1
@@ -156,7 +156,7 @@ export class PackagingService {
          AND ($4::int IS NULL OR t.proforma_id = $4)
        GROUP BY t.customer_id, c.name, t.proforma_id, t.typed_name, t.drink_id, d.name
        HAVING SUM(t.quantity) <> 0
-       ORDER BY 3, 2, d.name`,
+       ORDER BY MAX(t.created_at) DESC NULLS LAST, t.proforma_id DESC, t.drink_id DESC`,
       [companyId, drinkId, customerId, proformaId],
     );
   }

@@ -28,7 +28,7 @@ export class CustomersService {
   ) {}
 
   /**
-   * A page of the customers of the company of the user, sorted by name,
+   * A page of the customers of the company of the user, newest first,
    * with the amount in active proformas and the amount of the paid ones
    */
   async findAll(user: User, query: PaginationQueryDto) {
@@ -42,7 +42,7 @@ export class CustomersService {
             { companyId: user.companyId ?? -1, code: ILike(pattern) },
           ]
         : { companyId: user.companyId ?? -1 },
-      order: { name: 'ASC', customerId: 'ASC' },
+      order: { createdAt: 'DESC', customerId: 'DESC' },
     });
 
     const ids = page.items.map((customer) => customer.customerId);
@@ -90,7 +90,7 @@ export class CustomersService {
     return this.customerRepository.find({
       select: { customerId: true, name: true },
       where: { companyId: user.companyId ?? -1 },
-      order: { name: 'ASC', customerId: 'ASC' },
+      order: { createdAt: 'DESC', customerId: 'DESC' },
     });
   }
 
@@ -130,7 +130,7 @@ export class CustomersService {
        JOIN proformas p ON p.proforma_id = i.proforma_id
        WHERE p.company_id = $1 AND p.customer_id = $2 AND p.status = $3 AND p.deleted_at IS NULL
        GROUP BY i.drink_id, i.name
-       ORDER BY i.name, i.drink_id`,
+       ORDER BY MAX(p.created_at) DESC, i.drink_id DESC`,
       [companyId, customerId, status],
     );
 

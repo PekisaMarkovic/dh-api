@@ -129,7 +129,7 @@ export class PurchaseImportService {
       // the drinks as they are now go to the AI, so it matches the lines to them
       const drinks = await this.drinkRepository.find({
         where: { warehouseId },
-        order: { name: 'ASC' },
+        order: { createdAt: 'DESC', drinkId: 'DESC' },
       });
       const extraction = await this.aiService.extractPurchaseItems(
         aiFile,
@@ -417,7 +417,7 @@ export class PurchaseImportService {
 
     const drinks = await this.drinkRepository.find({
       where: { warehouseId: record.warehouseId },
-      order: { name: 'ASC' },
+      order: { createdAt: 'DESC', drinkId: 'DESC' },
     });
 
     return {

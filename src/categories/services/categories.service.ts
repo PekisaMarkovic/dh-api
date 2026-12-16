@@ -26,7 +26,7 @@ export class CategoriesService {
     private readonly companiesService: CompaniesService,
   ) {}
 
-  /** The categories of a company sorted by name, with the number of their drinks */
+  /** The categories of a company, newest first, with the number of their drinks */
   async findAll(
     user: User,
     requestedCompanyId?: number,
@@ -143,7 +143,10 @@ export class CategoriesService {
   ): Promise<CategoryWithCount[]> {
     const categories = await this.categoryRepository.find({
       where: { companyId },
-      order: { name: 'ASC', categoryId: 'ASC' },
+      // the site lists them by name, the dashboard newest first
+      order: onlyOnWeb
+        ? { name: 'ASC', categoryId: 'ASC' }
+        : { createdAt: 'DESC', categoryId: 'DESC' },
     });
 
     if (!categories.length) {

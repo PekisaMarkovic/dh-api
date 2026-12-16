@@ -104,7 +104,7 @@ describe('WarehousesService', () => {
       expect(companiesService.assertCanAccess).toHaveBeenCalledWith(user, 1);
       expect(warehouseRepository.find).toHaveBeenCalledWith({
         where: { companyId: 1 },
-        order: { isDefault: 'DESC', name: 'ASC', warehouseId: 'ASC' },
+        order: { createdAt: 'DESC', warehouseId: 'DESC' },
       });
     });
 
