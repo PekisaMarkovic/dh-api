@@ -21,7 +21,18 @@ export type PackagingBalance = {
   proformaId: number | null;
   drinkId: number;
   drinkName: string;
+  drinkCode: string | null;
   quantity: number;
+};
+
+export type PackagingBuyer = Pick<
+  PackagingBalance,
+  'customerId' | 'proformaId' | 'customerName'
+> & {
+  drinks: Pick<
+    PackagingBalance,
+    'drinkId' | 'drinkName' | 'drinkCode' | 'quantity'
+  >[];
 };
 
 type BalanceFilter = {
@@ -98,6 +109,42 @@ export class PackagingService {
       itemCount: items.length,
       itemsPerPage: limit,
       totalPages: Math.ceil(total / limit),
+      currentPage: page,
+    });
+  }
+
+  /** A page of the buyers who owe packaging, each with its drinks */
+  async findBuyers(user: User, query: FindBalancesDto) {
+    const { page, limit } = query;
+    const balances = await this.balances(
+      this.drinkRepository.manager,
+      user.companyId ?? -1,
+      { customerName: query.customerName },
+    );
+    const buyers = new Map<string, PackagingBuyer>();
+
+    // the balances are newest first, so the buyers are too
+    for (const balance of balances) {
+      const { customerId, proformaId, customerName, ...drink } = balance;
+      const key = `${customerId}-${proformaId}`;
+      const buyer = buyers.get(key) ?? {
+        customerId,
+        proformaId,
+        customerName,
+        drinks: [],
+      };
+
+      buyer.drinks.push(drink);
+      buyers.set(key, buyer);
+    }
+
+    const items = [...buyers.values()].slice((page - 1) * limit, page * limit);
+
+    return new Pagination(items, {
+      totalItems: buyers.size,
+      itemCount: items.length,
+      itemsPerPage: limit,
+      totalPages: Math.ceil(buyers.size / limit),
       currentPage: page,
     });
   }
@@ -184,7 +231,7 @@ export class PackagingService {
     return {
       sql: `SELECT t.customer_id AS "customerId", t.proforma_id AS "proformaId",
               COALESCE(c.name, t.typed_name, '-') AS "customerName",
-              t.drink_id AS "drinkId", d.name AS "drinkName",
+              t.drink_id AS "drinkId", d.name AS "drinkName", d.code AS "drinkCode",
               SUM(t.quantity)::int AS "quantity"
        FROM (
          SELECT pr.customer_id,
@@ -212,7 +259,7 @@ export class PackagingService {
          AND ($3::int IS NULL OR t.customer_id = $3)
          AND ($4::int IS NULL OR t.proforma_id = $4)
          AND ($5::text IS NULL OR COALESCE(c.name, t.typed_name, '-') = $5)
-       GROUP BY t.customer_id, c.name, t.proforma_id, t.typed_name, t.drink_id, d.name
+       GROUP BY t.customer_id, c.name, t.proforma_id, t.typed_name, t.drink_id, d.name, d.code
        HAVING SUM(t.quantity) <> 0
        ORDER BY MAX(t.created_at) DESC NULLS LAST, t.proforma_id DESC, t.drink_id DESC`,
       params: [
