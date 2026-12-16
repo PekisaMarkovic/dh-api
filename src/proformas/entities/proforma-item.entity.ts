@@ -67,6 +67,12 @@ export class ProformaItem {
   })
   discountPercent: number;
 
+  @ApiProperty({
+    description: 'The drink had returnable packaging when it was sold',
+  })
+  @Column({ name: 'has_packaging', default: false })
+  hasPackaging: boolean;
+
   @ApiProperty({ description: 'unitPrice * quantity, minus the discount' })
   @Column({
     name: 'line_total',

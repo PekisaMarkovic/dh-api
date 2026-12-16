@@ -141,6 +141,7 @@ export class ProformasService {
   private buildItems(
     lines: CreateProformaItemDto[],
     drinkById: Map<number, Drink>,
+    soldPackaging = new Map<number | null, boolean>(),
   ) {
     let totalCents = 0;
     const items = lines.map((line) => {
@@ -168,6 +169,7 @@ export class ProformasService {
         unitPrice,
         quantity: line.quantity,
         discountPercent,
+        hasPackaging: soldPackaging.get(drink.drinkId) ?? drink.hasPackaging,
         lineTotal: fromCents(lineCents),
       });
     });
@@ -232,7 +234,12 @@ export class ProformasService {
           drinks.map((drink) => [drink.drinkId, drink]),
         );
 
-        const { items, totalCents } = this.buildItems(dto.items, drinkById);
+        // a line that stays keeps the packaging it was sold with
+        const { items, totalCents } = this.buildItems(
+          dto.items,
+          drinkById,
+          new Map(oldItems.map((item) => [item.drinkId, item.hasPackaging])),
+        );
 
         // stock change per drink: what was sold before minus what is sold now
         const delta = new Map<number, number>();

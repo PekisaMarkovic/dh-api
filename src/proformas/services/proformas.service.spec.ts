@@ -416,6 +416,34 @@ describe('ProformasService', () => {
       expect(manager.increment).not.toHaveBeenCalled();
     });
 
+    it('should keep the packaging a line was sold with and take it from the drink for a new one', async () => {
+      manager.find
+        .mockReset()
+        .mockResolvedValueOnce([
+          { drinkId: 1, quantity: 5, hasPackaging: false },
+        ])
+        .mockResolvedValueOnce([
+          { ...drink(1, 100), hasPackaging: true },
+          { ...drink(3, 50), hasPackaging: true },
+        ]);
+
+      await service.update(
+        40,
+        {
+          items: [
+            { drinkId: 1, quantity: 3 },
+            { drinkId: 3, quantity: 4 },
+          ],
+        },
+        user,
+      );
+
+      expect(manager.save).toHaveBeenCalledWith([
+        expect.objectContaining({ drinkId: 1, hasPackaging: false }),
+        expect.objectContaining({ drinkId: 3, hasPackaging: true }),
+      ]);
+    });
+
     it('should correct the stock by the difference to the old lines', async () => {
       await service.update(
         40,

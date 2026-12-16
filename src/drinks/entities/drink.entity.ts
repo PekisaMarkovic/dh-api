@@ -63,6 +63,12 @@ export class Drink extends AuditEntity {
   })
   price: number;
 
+  @ApiProperty({
+    description: 'The customer has to bring its packaging back, one per unit',
+  })
+  @Column({ name: 'has_packaging', default: false })
+  hasPackaging: boolean;
+
   @ApiProperty({ description: 'Units in stock' })
   @Column({ type: 'int', default: 0 })
   quantity: number;

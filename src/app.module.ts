@@ -46,6 +46,8 @@ import { ValidationToken } from '@/validation-token/entities/validation-token.en
 
 import { PurchaseImport } from '@/purchase-import/entities/purchase-import.entity';
 import { PurchaseImportItem } from '@/purchase-import/entities/purchase-import-item.entity';
+import { PackagingReturn } from '@/packaging/entities/packaging-return.entity';
+import { PackagingModule } from '@/packaging/packaging.module';
 import { Notification } from '@/notifications/entities/notification.entity';
 import { PurchaseImportModule } from '@/purchase-import/purchase-import.module';
 import { HealthModule } from '@/health/health.module';
@@ -90,12 +92,14 @@ import { HealthModule } from '@/health/health.module';
           PurchaseImport,
           PurchaseImportItem,
           Notification,
+          PackagingReturn,
         ],
         // the schema changes only through migrations (locally `pnpm migration:run`, in production the Northflank migration job), an entity change never touches the database
         synchronize: false,
       }),
     }),
     ScheduleModule.forRoot(),
+    PackagingModule,
     MailerModule,
     AuthModule,
     UsersModule,
