@@ -44,12 +44,6 @@ export class PackagingController {
     return this.packagingService.findBalances(user, query);
   }
 
-  @Get('balances/buyers')
-  @ApiOperation({ summary: 'A page of the buyers with the drinks they owe' })
-  findBuyers(@CurrentUser() user: User, @Query() query: FindBalancesDto) {
-    return this.packagingService.findBuyers(user, query);
-  }
-
   @Get('balances/filters')
   @ApiOperation({ summary: 'The buyers and drinks of the balances' })
   findBalanceFilters(@CurrentUser() user: User) {

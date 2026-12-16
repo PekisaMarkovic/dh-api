@@ -91,33 +91,3 @@ describe('PackagingService.findBalances', () => {
     expect(page.meta).toMatchObject({ totalItems: 11, totalPages: 2 });
   });
 });
-
-describe('PackagingService.findBuyers', () => {
-  const row = (customerId: number | null, proformaId: number | null) => ({
-    customerId,
-    proformaId,
-    customerName: '-',
-    drinkId: 2,
-    drinkName: 'Pivo',
-    drinkCode: '1',
-    quantity: 3,
-  });
-  const query = jest
-    .fn()
-    .mockResolvedValue([row(9, null), row(null, 40), row(9, null)]);
-  const service = new PackagingService(
-    { manager: { query } } as unknown as Repository<Drink>,
-    {} as CompaniesService,
-  );
-
-  it('should page the buyers, not their drinks', async () => {
-    const page = await service.findBuyers({ companyId: 1 } as User, {
-      page: 1,
-      limit: 1,
-    });
-
-    expect(page.items).toHaveLength(1);
-    expect(page.items[0].drinks).toHaveLength(2);
-    expect(page.meta).toMatchObject({ totalItems: 2, totalPages: 2 });
-  });
-});
