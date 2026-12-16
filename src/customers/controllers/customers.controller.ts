@@ -19,6 +19,7 @@ import {
   CreateCustomerDto,
   UpdateCustomerDto,
 } from '@/customers/dto/customer.dto';
+import { FindCustomerDrinksDto } from '@/customers/dto/find-customer-drinks.dto';
 
 @Controller('customers')
 @ApiTags('Customers')
@@ -49,6 +50,18 @@ export class CustomersController {
     @CurrentUser() user: User,
   ) {
     return this.customersService.findOne(customerId, user);
+  }
+
+  @Get(':customerId/drinks')
+  @ApiOperation({
+    summary: 'Drinks on the proformas of a customer, summed per drink',
+  })
+  findDrinks(
+    @Param('customerId', ParseIntPipe) customerId: number,
+    @Query() query: FindCustomerDrinksDto,
+    @CurrentUser() user: User,
+  ) {
+    return this.customersService.findDrinks(customerId, query.status, user);
   }
 
   @Post()

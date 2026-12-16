@@ -110,6 +110,33 @@ export class CustomersService {
     return customer;
   }
 
+  /** What is on the proformas of one status of the customer, summed per drink (amounts include VAT) */
+  async findDrinks(
+    customerId: number,
+    status: ProformaStatusEnums,
+    user: User,
+  ) {
+    // 404 / 403 if the customer is missing or belongs to another company
+    const { companyId } = await this.findOne(customerId, user);
+    const rows: {
+      drinkId: number | null;
+      name: string;
+      quantity: number;
+      amount: string;
+    }[] = await this.customerRepository.manager.query(
+      `SELECT i.drink_id AS "drinkId", i.name, SUM(i.quantity)::int AS "quantity",
+              SUM(i.line_total) AS "amount"
+       FROM proforma_items i
+       JOIN proformas p ON p.proforma_id = i.proforma_id
+       WHERE p.company_id = $1 AND p.customer_id = $2 AND p.status = $3 AND p.deleted_at IS NULL
+       GROUP BY i.drink_id, i.name
+       ORDER BY i.name, i.drink_id`,
+      [companyId, customerId, status],
+    );
+
+    return rows.map((row) => ({ ...row, amount: Number(row.amount) }));
+  }
+
   async create(dto: CreateCustomerDto, user: User) {
     if (!user.companyId) {
       throw new BadRequestException(

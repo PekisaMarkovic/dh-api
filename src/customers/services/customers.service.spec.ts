@@ -1,3 +1,4 @@
+import { ProformaStatusEnums } from '@/proformas/enums/proforma-status.enum';
 import {
   BadRequestException,
   ConflictException,
@@ -25,7 +26,7 @@ describe('CustomersService', () => {
     create: jest.Mock;
     save: jest.Mock;
     softDelete: jest.Mock;
-    manager: { createQueryBuilder: jest.Mock };
+    manager: { createQueryBuilder: jest.Mock; query?: jest.Mock };
   };
   let qb: Record<string, jest.Mock>;
   let companiesService: { assertCanAccess: jest.Mock };
@@ -326,5 +327,22 @@ describe('CustomersService', () => {
       await expect(service.remove(99, user)).rejects.toThrow(NotFoundException);
       expect(customerRepository.softDelete).not.toHaveBeenCalled();
     });
+  });
+
+  it('should sum the drinks of a customer with the amounts as numbers', async () => {
+    customerRepository.findOne.mockResolvedValue(storedCustomer());
+    customerRepository.manager.query = jest
+      .fn()
+      .mockResolvedValue([
+        { drinkId: 2, name: 'JELEN', quantity: 29, amount: '2610.00' },
+      ]);
+
+    const rows = await service.findDrinks(9, ProformaStatusEnums.ACTIVE, user);
+
+    expect(customerRepository.manager.query).toHaveBeenCalledWith(
+      expect.any(String),
+      [1, 9, 'active'],
+    );
+    expect(rows[0].amount).toBe(2610);
   });
 });

@@ -25,7 +25,7 @@ import { CompaniesService } from '@/companies/services/companies.service';
 import { ProformaStatusEnums } from '@/proformas/enums/proforma-status.enum';
 import { PdfService } from '@/pdf/services/pdf.service';
 import { NotificationsService } from '@/notifications/services/notifications.service';
-import { PaginationQueryDto } from '@/common/dto/pagination-query.dto';
+import { FindProformasDto } from '@/proformas/dto/find-proformas.dto';
 import { toLikePattern } from '@/common/helpers';
 import {
   CreateProformaDto,
@@ -303,9 +303,11 @@ export class ProformasService {
    * A page of the proformas of the company of the user, newest first (without items).
    * The search finds the number (PR-000012 or just 12), the buyer and the warehouse.
    */
-  async findAll(user: User, query: PaginationQueryDto) {
+  async findAll(user: User, query: FindProformasDto) {
     const base: FindOptionsWhere<Proforma> = {
       companyId: user.companyId ?? -1,
+      ...(query.customerId ? { customerId: query.customerId } : {}),
+      ...(query.status ? { status: query.status } : {}),
     };
     const pattern = toLikePattern(query.search);
     const digits = query.search?.replace(/\D/g, '');
