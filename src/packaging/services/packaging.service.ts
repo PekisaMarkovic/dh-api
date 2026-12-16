@@ -6,15 +6,16 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { CompaniesService } from '@/companies/services/companies.service';
-import { Customer } from '@/customers/entities/customer.entity';
 import { Drink } from '@/drinks/entities/drink.entity';
 import { CreatePackagingReturnDto } from '@/packaging/dto/packaging.dto';
 import { PackagingReturn } from '@/packaging/entities/packaging-return.entity';
 import { User } from '@/users/entities/user.entity';
 
 export type PackagingBalance = {
-  customerId: number;
+  customerId: number | null;
   customerName: string;
+  // set only without a customer, every such proforma owes on its own
+  proformaId: number | null;
   drinkId: number;
   drinkName: string;
   quantity: number;
@@ -75,21 +76,26 @@ export class PackagingService {
 
     await this.drinkRepository.manager.transaction(async (manager) => {
       // locked, so two returns at the same time can not both pass the check
-      const customer = await manager.findOne(Customer, {
-        where: { customerId: dto.customerId, companyId },
+      const drink = await manager.findOne(Drink, {
+        where: { drinkId: dto.drinkId, companyId },
         withDeleted: true,
+        loadEagerRelations: false,
         lock: { mode: 'pessimistic_write' },
       });
 
-      if (!customer) {
-        throw new NotFoundException('Customer not found');
+      if (!drink) {
+        throw new NotFoundException('Drink not found');
       }
+
+      const customerId = dto.customerId ?? null;
+      const proformaId = customerId === null ? (dto.proformaId ?? null) : null;
 
       const [balance] = await this.balances(
         manager,
         companyId,
-        dto.customerId,
         dto.drinkId,
+        customerId,
+        proformaId,
       );
 
       if (dto.quantity > (balance?.quantity ?? 0)) {
@@ -100,6 +106,8 @@ export class PackagingService {
 
       await manager.insert(PackagingReturn, {
         ...dto,
+        customerId,
+        proformaId,
         companyId,
         createdById: user.userId,
       });
@@ -108,35 +116,48 @@ export class PackagingService {
     return true;
   }
 
-  // a returned (cancelled) proforma does not count, a proforma without a customer is not tracked
+  // a returned (cancelled) proforma does not count, without a customer each proforma owes on its own
   private balances(
     manager: EntityManager,
     companyId: number,
-    customerId: number | null = null,
     drinkId: number | null = null,
+    customerId: number | null = null,
+    proformaId: number | null = null,
   ): Promise<PackagingBalance[]> {
     return manager.query(
-      `SELECT t.customer_id AS "customerId", c.name AS "customerName",
+      `SELECT t.customer_id AS "customerId", t.proforma_id AS "proformaId",
+              COALESCE(c.name, t.typed_name, '-') AS "customerName",
               t.drink_id AS "drinkId", d.name AS "drinkName",
               SUM(t.quantity)::int AS "quantity"
        FROM (
-         SELECT pr.customer_id, i.drink_id, i.quantity
+         SELECT pr.customer_id,
+                CASE WHEN pr.customer_id IS NULL THEN pr.proforma_id END AS proforma_id,
+                CASE WHEN pr.customer_id IS NULL THEN pr.customer_name END AS typed_name,
+                i.drink_id, i.quantity
          FROM proforma_items i
          JOIN proformas pr ON pr.proforma_id = i.proforma_id
          WHERE pr.company_id = $1 AND pr.status <> 'returned' AND pr.deleted_at IS NULL
-           AND pr.customer_id IS NOT NULL AND i.has_packaging
+           AND i.has_packaging
          UNION ALL
-         SELECT customer_id, drink_id, -quantity
-         FROM packaging_returns WHERE company_id = $1
+         -- a customer chosen on the proforma later takes its returns too
+         SELECT CASE WHEN r.proforma_id IS NULL THEN r.customer_id ELSE pr.customer_id END,
+                CASE WHEN pr.customer_id IS NULL THEN pr.proforma_id END,
+                CASE WHEN pr.customer_id IS NULL THEN pr.customer_name END,
+                r.drink_id, -r.quantity
+         FROM packaging_returns r
+         LEFT JOIN proformas pr ON pr.proforma_id = r.proforma_id
+         WHERE r.company_id = $1
+           AND (r.proforma_id IS NULL OR (pr.status <> 'returned' AND pr.deleted_at IS NULL))
        ) t
-       JOIN customers c ON c.customer_id = t.customer_id
+       LEFT JOIN customers c ON c.customer_id = t.customer_id
        JOIN drinks d ON d.drink_id = t.drink_id
-       WHERE ($2::int IS NULL OR t.customer_id = $2)
-         AND ($3::int IS NULL OR t.drink_id = $3)
-       GROUP BY t.customer_id, c.name, t.drink_id, d.name
+       WHERE ($2::int IS NULL OR t.drink_id = $2)
+         AND ($3::int IS NULL OR t.customer_id = $3)
+         AND ($4::int IS NULL OR t.proforma_id = $4)
+       GROUP BY t.customer_id, c.name, t.proforma_id, t.typed_name, t.drink_id, d.name
        HAVING SUM(t.quantity) <> 0
-       ORDER BY c.name, d.name`,
-      [companyId, customerId, drinkId],
+       ORDER BY 3, 2, d.name`,
+      [companyId, drinkId, customerId, proformaId],
     );
   }
 }

@@ -31,9 +31,27 @@ describe('PackagingService.addReturn', () => {
 
     expect(manager.insert).toHaveBeenCalledWith(expect.anything(), {
       ...dto,
+      proformaId: null,
       companyId: 1,
       createdById: 7,
     });
+  });
+
+  it('should save a return of a proforma without a customer', async () => {
+    manager.query.mockResolvedValue([{ quantity: 5 }]);
+
+    await service.addReturn({ proformaId: 40, drinkId: 2, quantity: 5 }, user);
+
+    expect(manager.query).toHaveBeenLastCalledWith(expect.any(String), [
+      1,
+      2,
+      null,
+      40,
+    ]);
+    expect(manager.insert).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ customerId: null, proformaId: 40 }),
+    );
   });
 
   it.each([[[{ quantity: 4 }]], [[]]])(
