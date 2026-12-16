@@ -78,6 +78,7 @@ export class PackagingService {
     const { sql, params } = this.balancesQuery(user.companyId ?? -1, {
       drinkId: query.drinkId,
       customerName: query.customerName,
+      customerId: query.customerId,
     });
     const { manager } = this.drinkRepository;
     const [items, [{ total }]] = await Promise.all([
