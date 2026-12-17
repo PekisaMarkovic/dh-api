@@ -4,8 +4,11 @@ import { CurrentUser, Roles } from '@/auth/decorators';
 import { ClientRoleEnums } from '@/auth/enums';
 import { User } from '@/users/entities/user.entity';
 import { StockAlertsService } from '@/stock-alerts/services/stock-alerts.service';
+import { RequireFeature } from '@/features/decorators/require-feature.decorator';
+import { FeatureEnum } from '@/features/feature.enum';
 
 @Controller('stock-alerts')
+@RequireFeature(FeatureEnum.DRINKS)
 @ApiTags('Stock alerts')
 @ApiBearerAuth('access-token')
 export class StockAlertsController {

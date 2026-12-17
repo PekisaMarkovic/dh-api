@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { FeaturesService } from '@/features/services/features.service';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { CompanySeederService } from '@/seeder/services/company-seeder.service';
 import { UsersService } from '@/users/services/users.service';
@@ -32,6 +33,7 @@ describe('CompanySeederService', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: FeaturesService, useValue: { enableAll: jest.fn() } },
         CompanySeederService,
         { provide: CompaniesService, useValue: companiesService },
         { provide: UsersService, useValue: usersService },

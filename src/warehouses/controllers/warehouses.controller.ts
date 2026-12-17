@@ -24,8 +24,11 @@ import {
   CreateWarehouseDto,
   UpdateWarehouseDto,
 } from '@/warehouses/dto/warehouse.dto';
+import { RequireFeature } from '@/features/decorators/require-feature.decorator';
+import { FeatureEnum } from '@/features/feature.enum';
 
 @Controller('warehouses')
+@RequireFeature(FeatureEnum.WAREHOUSES)
 @ApiTags('Warehouses')
 @ApiBearerAuth('access-token')
 export class WarehousesController {

@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { FeaturesService } from '@/features/services/features.service';
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
@@ -64,6 +65,10 @@ describe('StockAlertsService', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        {
+          provide: FeaturesService,
+          useValue: { has: jest.fn().mockResolvedValue(true) },
+        },
         StockAlertsService,
         { provide: getRepositoryToken(Drink), useValue: drinkRepository },
         { provide: getRepositoryToken(Company), useValue: companyRepository },

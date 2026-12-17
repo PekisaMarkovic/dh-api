@@ -24,8 +24,11 @@ import {
 import { CategoriesService } from '@/categories/services/categories.service';
 import { parseOptionalInt } from '@/common/helpers';
 import { User } from '@/users/entities/user.entity';
+import { RequireFeature } from '@/features/decorators/require-feature.decorator';
+import { FeatureEnum } from '@/features/feature.enum';
 
 @Controller('categories')
+@RequireFeature(FeatureEnum.CATEGORIES)
 @ApiTags('Categories')
 @ApiBearerAuth('access-token')
 export class CategoriesController {

@@ -9,6 +9,7 @@ import { paginate } from 'nestjs-typeorm-paginate';
 import { Client } from '@/clients/entities/client.entity';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { Drink } from '@/drinks/entities/drink.entity';
+import { FeaturesService } from '@/features/services/features.service';
 import { MailerService } from '@/mailer/services/mailer.service';
 import { NotificationType } from '@/notifications/entities/notification.entity';
 import { NotificationsService } from '@/notifications/services/notifications.service';
@@ -39,13 +40,13 @@ describe('OrdersService', () => {
     sendOrderCancelledMail: jest.Mock;
   };
   let notificationsService: { notifyCompany: jest.Mock };
+  let featuresService: { has: jest.Mock };
 
   const client = {
     clientId: 'abc',
     companyId: 4,
     name: 'Drink House',
     phone: '+381 15 000',
-    isOrderingAllowed: true,
   } as Client;
   const user = { userId: 7, companyId: 4, roles: [] } as unknown as User;
 
@@ -68,6 +69,7 @@ describe('OrdersService', () => {
   ] as Drink[];
 
   beforeEach(async () => {
+    featuresService = { has: jest.fn().mockResolvedValue(true) };
     orderRepository = {
       create: jest.fn((entity: Partial<Order>) => entity),
       save: jest.fn((entity: Partial<Order>) =>
@@ -95,6 +97,7 @@ describe('OrdersService', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: FeaturesService, useValue: featuresService },
         OrdersService,
         { provide: getRepositoryToken(Order), useValue: orderRepository },
         { provide: getRepositoryToken(Drink), useValue: drinkRepository },
@@ -154,12 +157,11 @@ describe('OrdersService', () => {
     });
 
     it('should refuse an order when the site does not allow ordering', async () => {
-      await expect(
-        service.create(
-          { ...client, isOrderingAllowed: false } as Client,
-          dto(),
-        ),
-      ).rejects.toThrow(ForbiddenException);
+      featuresService.has.mockResolvedValue(false);
+
+      await expect(service.create(client, dto())).rejects.toThrow(
+        ForbiddenException,
+      );
       expect(orderRepository.save).not.toHaveBeenCalled();
     });
 
@@ -202,31 +204,6 @@ describe('OrdersService', () => {
       await expect(service.create(client, dto())).resolves.toEqual({
         orderId: 12,
       });
-    });
-  });
-
-  describe('isEnabled', () => {
-    it('should say yes when the site of the company allows ordering', async () => {
-      clientRepository.findOne.mockResolvedValue({ clientId: 'abc' });
-
-      await expect(service.isEnabled(user)).resolves.toEqual({
-        isOrderingAllowed: true,
-      });
-      expect(clientRepository.findOne.mock.calls[0][0].where).toEqual({
-        companyId: 4,
-        isOrderingAllowed: true,
-      });
-    });
-
-    it('should say no when it does not or the user has no company', async () => {
-      clientRepository.findOne.mockResolvedValue(null);
-
-      await expect(service.isEnabled(user)).resolves.toEqual({
-        isOrderingAllowed: false,
-      });
-      await expect(
-        service.isEnabled({ ...user, companyId: null } as unknown as User),
-      ).resolves.toEqual({ isOrderingAllowed: false });
     });
   });
 

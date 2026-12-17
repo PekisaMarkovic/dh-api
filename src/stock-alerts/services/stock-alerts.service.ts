@@ -8,6 +8,8 @@ import { Drink } from '@/drinks/entities/drink.entity';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { MailerService } from '@/mailer/services/mailer.service';
 import { StockDigestItem } from '@/mailer/dto';
+import { FeaturesService } from '@/features/services/features.service';
+import { FeatureEnum } from '@/features/feature.enum';
 import { getStockLevel } from '@/stock-alerts/stock.helpers';
 import { NotificationType } from '@/notifications/entities/notification.entity';
 import { NotificationsService } from '@/notifications/services/notifications.service';
@@ -36,6 +38,7 @@ export class StockAlertsService {
     private readonly mailerService: MailerService,
     private readonly configService: ConfigService,
     private readonly notificationsService: NotificationsService,
+    private readonly featuresService: FeaturesService,
   ) {}
 
   @Cron('0 8 * * *', {
@@ -67,7 +70,13 @@ export class StockAlertsService {
 
     for (const company of companies) {
       try {
-        await this.sendDigest(company.companyId);
+        const { companyId } = company;
+
+        if (!(await this.featuresService.has(companyId, FeatureEnum.DRINKS))) {
+          continue;
+        }
+
+        await this.sendDigest(companyId);
       } catch (error) {
         // one company must not stop the others
         this.logger.error(

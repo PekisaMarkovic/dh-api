@@ -19,8 +19,11 @@ import {
   CreateProformaDto,
   UpdateProformaDto,
 } from '@/proformas/dto/proforma.dto';
+import { RequireFeature } from '@/features/decorators/require-feature.decorator';
+import { FeatureEnum } from '@/features/feature.enum';
 
 @Controller('proformas')
+@RequireFeature(FeatureEnum.PROFORMAS)
 @ApiTags('Proformas')
 @ApiBearerAuth('access-token')
 export class ProformasController {

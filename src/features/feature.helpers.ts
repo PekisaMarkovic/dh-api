@@ -1,0 +1,36 @@
+import { FeatureEnum } from './feature.enum';
+
+/** What a feature can not work without, it comes along for free */
+export const FEATURE_REQUIRES: Record<FeatureEnum, FeatureEnum[]> = {
+  [FeatureEnum.WAREHOUSES]: [],
+  [FeatureEnum.CATEGORIES]: [],
+  [FeatureEnum.DRINKS]: [FeatureEnum.WAREHOUSES, FeatureEnum.CATEGORIES],
+  [FeatureEnum.PROFORMAS]: [FeatureEnum.DRINKS],
+  // what a customer owes is counted from the proformas
+  [FeatureEnum.PACKAGING]: [FeatureEnum.PROFORMAS],
+  [FeatureEnum.PURCHASE_IMPORT]: [FeatureEnum.DRINKS],
+  [FeatureEnum.WEBSITE]: [FeatureEnum.DRINKS],
+  [FeatureEnum.ORDERS]: [FeatureEnum.WEBSITE],
+};
+
+/**
+ * The bought features and everything they require. A switched off feature (`off`) is left out,
+ * and so is every feature that requires it.
+ */
+export const resolveFeatures = (
+  bought: FeatureEnum[],
+  off: FeatureEnum[] = [],
+): FeatureEnum[] => {
+  const blocked = new Set(off);
+  const isAvailable = (feature: FeatureEnum): boolean =>
+    !blocked.has(feature) && !!FEATURE_REQUIRES[feature]?.every(isAvailable);
+  const result = new Set<FeatureEnum>();
+  const add = (feature: FeatureEnum) => {
+    result.add(feature);
+    FEATURE_REQUIRES[feature].forEach(add);
+  };
+
+  bought.filter(isAvailable).forEach(add);
+
+  return [...result];
+};

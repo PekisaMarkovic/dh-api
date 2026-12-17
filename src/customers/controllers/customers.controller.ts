@@ -20,8 +20,11 @@ import {
   UpdateCustomerDto,
 } from '@/customers/dto/customer.dto';
 import { FindCustomerDrinksDto } from '@/customers/dto/find-customer-drinks.dto';
+import { RequireFeature } from '@/features/decorators/require-feature.decorator';
+import { FeatureEnum } from '@/features/feature.enum';
 
 @Controller('customers')
+@RequireFeature(FeatureEnum.PROFORMAS)
 @ApiTags('Customers')
 @ApiBearerAuth('access-token')
 export class CustomersController {

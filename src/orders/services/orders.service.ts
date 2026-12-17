@@ -22,6 +22,8 @@ import { Order } from '@/orders/entities/order.entity';
 import { OrderItem } from '@/orders/entities/order-item.entity';
 import { OrderStatus } from '@/orders/order-status.enum';
 import { isPickupDateAllowed } from '@/orders/pickup-date';
+import { FeaturesService } from '@/features/services/features.service';
+import { FeatureEnum } from '@/features/feature.enum';
 import { User } from '@/users/entities/user.entity';
 
 @Injectable()
@@ -38,6 +40,7 @@ export class OrdersService {
     private readonly companiesService: CompaniesService,
     private readonly mailerService: MailerService,
     private readonly notificationsService: NotificationsService,
+    private readonly featuresService: FeaturesService,
   ) {}
 
   /**
@@ -47,7 +50,9 @@ export class OrdersService {
    * @throws BadRequestException if the day can not be picked or a drink is not on the menu
    */
   async create(client: Client, dto: CreateOrderDto) {
-    if (!client.isOrderingAllowed) {
+    if (
+      !(await this.featuresService.has(client.companyId, FeatureEnum.ORDERS))
+    ) {
       throw new ForbiddenException('Ordering is not allowed on this site.');
     }
 
@@ -111,20 +116,6 @@ export class OrdersService {
     await this.sendMails(client, order);
 
     return { orderId: order.orderId };
-  }
-
-  /** True when the site of the company of the user lets the visitors order: the dashboard shows "Porudžbine" only then */
-  async isEnabled(user: User) {
-    if (!user.companyId) {
-      return { isOrderingAllowed: false };
-    }
-
-    const client = await this.clientRepository.findOne({
-      where: { companyId: user.companyId, isOrderingAllowed: true },
-      select: { clientId: true },
-    });
-
-    return { isOrderingAllowed: !!client };
   }
 
   /** A page of the orders of the company of the user, the newest first, optionally with one status */

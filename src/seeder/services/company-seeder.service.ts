@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { UsersService } from '@/users/services/users.service';
 import { Company } from '@/companies/entities/company.entity';
+import { FeaturesService } from '@/features/services/features.service';
 
 const COMPANY_NAME = 'DRINK HOUSE';
 
@@ -20,6 +21,7 @@ export class CompanySeederService {
   constructor(
     private companiesService: CompaniesService,
     private usersService: UsersService,
+    private featuresService: FeaturesService,
   ) {}
 
   async initCompany(): Promise<Company> {
@@ -40,6 +42,8 @@ export class CompanySeederService {
           name: COMPANY_NAME,
           ...COMPANY_DETAILS,
         });
+        // only a new one: what an existing company has is not the business of the seeder
+        await this.featuresService.enableAll(company.companyId);
         console.log(`Seeder: company ${COMPANY_NAME} created`);
       }
     } else {

@@ -8,6 +8,8 @@ import {
 } from '@/notifications/entities/notification.entity';
 import { Drink } from '@/drinks/entities/drink.entity';
 import { Proforma } from '@/proformas/entities/proforma.entity';
+import { FeaturesService } from '@/features/services/features.service';
+import { FeatureEnum } from '@/features/feature.enum';
 import { getStockLevel, StockLevel } from '@/stock-alerts/stock.helpers';
 import { ProformaStatusEnums } from '@/proformas/enums/proforma-status.enum';
 import { User } from '@/users/entities/user.entity';
@@ -34,6 +36,7 @@ export class NotificationsService {
     @InjectRepository(Proforma)
     private readonly proformaRepository: Repository<Proforma>,
     private readonly usersService: UsersService,
+    private readonly featuresService: FeaturesService,
   ) {}
 
   /**
@@ -171,6 +174,14 @@ export class NotificationsService {
         .getMany();
 
       for (const proforma of proformas) {
+        const { companyId } = proforma;
+
+        if (
+          !(await this.featuresService.has(companyId, FeatureEnum.PROFORMAS))
+        ) {
+          continue;
+        }
+
         await this.notifyCompany({
           companyId: proforma.companyId,
           type: NotificationType.PROFORMA_UNPAID,

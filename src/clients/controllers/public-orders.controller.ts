@@ -7,9 +7,12 @@ import { Client } from '@/clients/entities/client.entity';
 import { ClientAccessGuard } from '@/clients/guards/client-access.guard';
 import { CreateOrderDto } from '@/orders/dto/create-order.dto';
 import { OrdersService } from '@/orders/services/orders.service';
+import { RequireFeature } from '@/features/decorators/require-feature.decorator';
+import { FeatureEnum } from '@/features/feature.enum';
 
 /** Orders from a white label site, no login: the site is known by the GUID of its client */
 @Controller('public/orders')
+@RequireFeature(FeatureEnum.ORDERS)
 @ApiTags('Public')
 @ApiHeader({
   name: 'X-Access-Key',

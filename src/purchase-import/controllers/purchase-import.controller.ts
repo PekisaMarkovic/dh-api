@@ -28,8 +28,11 @@ import {
   ApplyPurchaseDto,
   ParsePurchaseDto,
 } from '@/purchase-import/dto/purchase-import.dto';
+import { RequireFeature } from '@/features/decorators/require-feature.decorator';
+import { FeatureEnum } from '@/features/feature.enum';
 
 @Controller('purchase-import')
+@RequireFeature(FeatureEnum.PURCHASE_IMPORT)
 @ApiTags('Purchase import')
 @ApiBearerAuth('access-token')
 @Roles(ClientRoleEnums.SUPER_ADMIN, ClientRoleEnums.ADMIN)

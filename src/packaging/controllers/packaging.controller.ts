@@ -19,8 +19,11 @@ import {
 } from '@/packaging/dto/packaging.dto';
 import { PackagingService } from '@/packaging/services/packaging.service';
 import { User } from '@/users/entities/user.entity';
+import { RequireFeature } from '@/features/decorators/require-feature.decorator';
+import { FeatureEnum } from '@/features/feature.enum';
 
 @Controller('packaging')
+@RequireFeature(FeatureEnum.PACKAGING)
 @ApiTags('Packaging')
 @ApiBearerAuth('access-token')
 export class PackagingController {

@@ -18,6 +18,8 @@ import {
   evenFeatured,
 } from '@/clients/website.constants';
 import { Drink } from '@/drinks/entities/drink.entity';
+import { FeaturesService } from '@/features/services/features.service';
+import { FeatureEnum } from '@/features/feature.enum';
 
 /** Builds what a white label site shows: the general info, the published pages with their shown sections and the picked drinks */
 @Injectable()
@@ -30,6 +32,7 @@ export class PublicSiteService {
     @InjectRepository(Page)
     private readonly pageRepository: Repository<Page>,
     private readonly categoriesService: CategoriesService,
+    private readonly featuresService: FeaturesService,
   ) {}
 
   async find(client: Client): Promise<PublicSiteDto> {
@@ -52,7 +55,10 @@ export class PublicSiteService {
 
     return {
       status: full.status,
-      isOrderingAllowed: full.isOrderingAllowed,
+      isOrderingAllowed: await this.featuresService.has(
+        full.companyId,
+        FeatureEnum.ORDERS,
+      ),
       name: full.name,
       city: full.city,
       address: full.address,

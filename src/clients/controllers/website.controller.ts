@@ -52,9 +52,12 @@ const IMAGE_BODY = {
 
 const alt = (altText: unknown) =>
   typeof altText === 'string' ? altText.slice(0, 255) : undefined;
+import { RequireFeature } from '@/features/decorators/require-feature.decorator';
+import { FeatureEnum } from '@/features/feature.enum';
 
 /** The white label site of the company of the logged in admin (the dashboard page "Web sajt") */
 @Controller('website')
+@RequireFeature(FeatureEnum.WEBSITE)
 @ApiTags('Website')
 @ApiBearerAuth('access-token')
 @Roles(ClientRoleEnums.SUPER_ADMIN, ClientRoleEnums.ADMIN)

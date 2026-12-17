@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { FeaturesService } from '@/features/services/features.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Drink } from '@/drinks/entities/drink.entity';
 import {
@@ -27,6 +28,10 @@ describe('NotificationsService', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        {
+          provide: FeaturesService,
+          useValue: { has: jest.fn().mockResolvedValue(true) },
+        },
         NotificationsService,
         {
           provide: getRepositoryToken(Notification),

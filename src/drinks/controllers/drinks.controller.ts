@@ -27,8 +27,11 @@ import { DrinksService } from '@/drinks/services/drinks.service';
 import { CreateDrinkDto, UpdateDrinkDto } from '@/drinks/dto/drink.dto';
 import { FindDrinksDto } from '@/drinks/dto/find-drinks.dto';
 import { IMAGE_MAX_UPLOAD_BYTES } from '@/storage/storage.constants';
+import { RequireFeature } from '@/features/decorators/require-feature.decorator';
+import { FeatureEnum } from '@/features/feature.enum';
 
 @Controller('drinks')
+@RequireFeature(FeatureEnum.DRINKS)
 @ApiTags('Drinks')
 @ApiBearerAuth('access-token')
 export class DrinksController {

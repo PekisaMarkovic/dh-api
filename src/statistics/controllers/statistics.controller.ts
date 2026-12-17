@@ -4,6 +4,8 @@ import { CurrentUser } from '@/auth/decorators';
 import { User } from '@/users/entities/user.entity';
 import { StatisticsService } from '@/statistics/services/statistics.service';
 import { DateRangeQueryDto } from '@/statistics/dto/statistics.dto';
+import { RequireFeature } from '@/features/decorators/require-feature.decorator';
+import { FeatureEnum } from '@/features/feature.enum';
 
 @Controller('statistics')
 @ApiTags('Statistics')
@@ -12,6 +14,7 @@ export class StatisticsController {
   constructor(private readonly statisticsService: StatisticsService) {}
 
   @Get('proformas')
+  @RequireFeature(FeatureEnum.PROFORMAS)
   @ApiOperation({
     summary:
       'Issued, paid and unpaid amounts of proformas between two days and the top 5 debtors',
@@ -24,6 +27,7 @@ export class StatisticsController {
   }
 
   @Get('sales-trend')
+  @RequireFeature(FeatureEnum.PROFORMAS)
   @ApiOperation({
     summary:
       'Issued and paid per day (week or month for long periods) and the issued amount of the period before',
@@ -33,6 +37,7 @@ export class StatisticsController {
   }
 
   @Get('top-drinks')
+  @RequireFeature(FeatureEnum.PROFORMAS)
   @ApiOperation({
     summary: 'The 10 drinks that brought the most money between two days',
   })
@@ -41,6 +46,7 @@ export class StatisticsController {
   }
 
   @Get('low-stock')
+  @RequireFeature(FeatureEnum.DRINKS)
   @ApiOperation({
     summary: 'The drinks that are low right now: critical (red) and warning',
   })

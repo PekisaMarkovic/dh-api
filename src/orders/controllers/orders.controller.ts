@@ -13,9 +13,12 @@ import { FindOrdersDto } from '@/orders/dto/find-orders.dto';
 import { UpdateOrderStatusDto } from '@/orders/dto/update-order-status.dto';
 import { OrdersService } from '@/orders/services/orders.service';
 import { User } from '@/users/entities/user.entity';
+import { RequireFeature } from '@/features/decorators/require-feature.decorator';
+import { FeatureEnum } from '@/features/feature.enum';
 
 /** The orders from the site of the company (the dashboard page "Porudžbine"), for every employee */
 @Controller('orders')
+@RequireFeature(FeatureEnum.ORDERS)
 @ApiTags('Orders')
 @ApiBearerAuth('access-token')
 export class OrdersController {
@@ -28,16 +31,6 @@ export class OrdersController {
   })
   findAll(@CurrentUser() user: User, @Query() query: FindOrdersDto) {
     return this.ordersService.findAll(user, query);
-  }
-
-  // before :orderId, so "enabled" is not read as an id
-  @Get('enabled')
-  @ApiOperation({
-    summary:
-      'Whether the site of the company lets the visitors order (the menu item "Porudžbine" is shown only then)',
-  })
-  isEnabled(@CurrentUser() user: User) {
-    return this.ordersService.isEnabled(user);
   }
 
   @Get(':orderId')

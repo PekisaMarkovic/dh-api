@@ -51,6 +51,10 @@ import { PackagingModule } from '@/packaging/packaging.module';
 import { Notification } from '@/notifications/entities/notification.entity';
 import { PurchaseImportModule } from '@/purchase-import/purchase-import.module';
 import { HealthModule } from '@/health/health.module';
+import { FeaturesModule } from '@/features/features.module';
+import { FeaturesGuard } from '@/features/guards/features.guard';
+import { Feature } from '@/features/entities/feature.entity';
+import { CompanyFeature } from '@/features/entities/company-feature.entity';
 
 @Module({
   imports: [
@@ -93,12 +97,15 @@ import { HealthModule } from '@/health/health.module';
           PurchaseImportItem,
           Notification,
           PackagingReturn,
+          Feature,
+          CompanyFeature,
         ],
         // the schema changes only through migrations (locally `pnpm migration:run`, in production the Northflank migration job), an entity change never touches the database
         synchronize: false,
       }),
     }),
     ScheduleModule.forRoot(),
+    FeaturesModule,
     PackagingModule,
     MailerModule,
     AuthModule,
@@ -124,6 +131,7 @@ import { HealthModule } from '@/health/health.module';
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
+    { provide: APP_GUARD, useClass: FeaturesGuard },
   ],
 })
 export class AppModule {}

@@ -6,5 +6,5 @@
     "declaration": false,
     "incremental": false
   },
-  "include": ["src/db/data-source.ts", "src/migrations/*.ts"]
+  "include": ["src/db/data-source.ts", "src/db/feature.ts", "src/migrations/*.ts"]
 }

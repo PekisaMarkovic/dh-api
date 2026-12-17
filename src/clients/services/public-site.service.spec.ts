@@ -2,6 +2,7 @@ import { Repository } from 'typeorm';
 import { CategoriesService } from '@/categories/services/categories.service';
 import { Client } from '@/clients/entities/client.entity';
 import { Page } from '@/clients/entities/page.entity';
+import { FeaturesService } from '@/features/services/features.service';
 import { PublicSiteService } from '@/clients/services/public-site.service';
 import { Drink } from '@/drinks/entities/drink.entity';
 
@@ -83,6 +84,8 @@ describe('PublicSiteService', () => {
       },
     ]);
 
+  const featuresService = { has: jest.fn().mockResolvedValue(true) };
+
   beforeEach(() => {
     clientRepository = { findOneOrFail: jest.fn().mockResolvedValue(full()) };
     drinkRepository = {
@@ -101,6 +104,7 @@ describe('PublicSiteService', () => {
       drinkRepository as unknown as Repository<Drink>,
       pageRepository as unknown as Repository<Page>,
       categoriesService as unknown as CategoriesService,
+      featuresService as unknown as FeaturesService,
     );
   });
 
@@ -210,9 +214,7 @@ describe('PublicSiteService', () => {
   });
 
   it('should tell the site whether the visitors can order', async () => {
-    clientRepository.findOneOrFail.mockResolvedValue(
-      full({ isOrderingAllowed: true }),
-    );
+    featuresService.has.mockResolvedValueOnce(true);
 
     const site = await service.find({ clientId: 'abc' } as Client);
 

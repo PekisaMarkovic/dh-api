@@ -264,6 +264,17 @@ src/
 
 Every feature folder follows the same layout: `entities/`, `dto/`, `services/`, `controllers/` and a `*.module.ts`. All entities share `created_at`, `updated_at` and `deleted_at` from `common/entities/audit.entity.ts`.
 
+## Features
+
+A company sees only the features it has (tables `features`, `company_features`, dependencies in `src/features/feature.helpers.ts`). Until there is an admin app they are managed with a script, in production `pnpm feature:prod` after `pnpm build`.
+
+| Command | What it does |
+| --- | --- |
+| `pnpm feature` | Lists the companies and what they have. |
+| `pnpm feature <companyId> <code> on\|off` | Gives or takes one feature. |
+| `pnpm feature all <code> on\|off` | Switches a feature off (or on) for every company. |
+| `pnpm feature grant-all` | Every company gets every feature, what is switched off stays off. |
+
 ## Migrations
 
 Database changes go through migrations in `src/migrations` (TypeORM, named `<timestamp>-<Name>.ts`).
