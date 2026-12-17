@@ -1,6 +1,7 @@
 import {
   Column,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   OneToMany,
@@ -15,6 +16,10 @@ import { Image } from '@/storage/entities/image.entity';
 import { Warehouse } from '@/warehouses/entities/warehouse.entity';
 
 @Entity({ name: 'companies' })
+@Index('IDX_companies_is_main', ['isMain'], {
+  unique: true,
+  where: '"is_main"',
+})
 export class Company extends AuditEntity {
   @ApiProperty()
   @PrimaryGeneratedColumn({ name: 'company_id' })
@@ -26,6 +31,10 @@ export class Company extends AuditEntity {
   })
   @Column({ length: 150, unique: true })
   name: string;
+
+  @ApiProperty({ description: 'The main company, at most one' })
+  @Column({ name: 'is_main', default: false })
+  isMain: boolean;
 
   // ---- the data of the company that is printed on the documents (the proforma PDF), the name is `name` ----
 
