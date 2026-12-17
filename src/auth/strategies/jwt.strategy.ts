@@ -4,6 +4,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { UsersService } from '@/users/services/users.service';
 import { ClientRoleEnums } from '@/auth/enums';
+import { assertDashboardAllowed } from '@/auth/helpers/assert-dashboard-allowed';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -30,6 +31,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!user) {
       throw new UnauthorizedException();
     }
+
+    await assertDashboardAllowed(
+      req.headers.origin,
+      user.email,
+      this.configService,
+      this.usersService,
+    );
 
     // a super admin (dh-admin) looks at another company: every route then works with that one
     const companyId = Number(req.headers['x-company-id']);

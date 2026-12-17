@@ -102,6 +102,12 @@ export class UsersService {
     return query.getOne();
   }
 
+  isInMainCompany(email: string): Promise<boolean> {
+    return this.userRepository.exists({
+      where: { email, company: { isMain: true } },
+    });
+  }
+
   /**
    * Find a user by email for log in
    * @param email - The email of the user to find
