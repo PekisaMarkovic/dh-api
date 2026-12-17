@@ -34,7 +34,7 @@ export class OrdersController {
   }
 
   @Get(':orderId')
-  @ApiOperation({ summary: 'An order with its drinks' })
+  @ApiOperation({ summary: 'An order with its products' })
   findOne(
     @Param('orderId', ParseIntPipe) orderId: number,
     @CurrentUser() user: User,

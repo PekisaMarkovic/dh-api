@@ -5,7 +5,7 @@ import {
   AiProvider,
   cleanItems,
   composeTitle,
-  KnownDrink,
+  KnownProduct,
   purchasePrompt,
   PurchaseExtraction,
   PurchaseItem,
@@ -17,7 +17,7 @@ const withRawText = (error: Error, rawText: string | undefined) =>
 
 const JSON_SHAPE =
   '\n\nAnswer only with JSON: {"buyerName": string, "documentType": string, "documentNumber": string, ' +
-  '"items": [{"name": string, "quantity": integer, "drinkId": integer}]}';
+  '"items": [{"name": string, "quantity": integer, "productId": integer}]}';
 
 export class GroqProvider implements AiProvider {
   private readonly client: Groq;
@@ -31,9 +31,9 @@ export class GroqProvider implements AiProvider {
 
   async extractPurchaseItems(
     file: AiFile,
-    drinks: KnownDrink[],
+    products: KnownProduct[],
   ): Promise<PurchaseExtraction> {
-    const prompt = purchasePrompt(drinks) + JSON_SHAPE;
+    const prompt = purchasePrompt(products) + JSON_SHAPE;
     const isPdf = file.mimetype === 'application/pdf';
     const pdfText = isPdf ? (await pdfParse(file.buffer)).text.trim() : '';
 
@@ -100,7 +100,7 @@ export class GroqProvider implements AiProvider {
       title: composeTitle(parsed),
       items: cleanItems(
         parsed.items ?? [],
-        new Set(drinks.map((drink) => drink.drinkId)),
+        new Set(products.map((product) => product.productId)),
       ),
       raw: parsed,
     };

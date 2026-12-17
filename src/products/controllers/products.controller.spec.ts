@@ -1,11 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ADMINS, rolesOf } from '@/common/testing/controller.helpers';
-import { DrinksController } from '@/drinks/controllers/drinks.controller';
-import { DrinksService } from '@/drinks/services/drinks.service';
+import { ProductsController } from '@/products/controllers/products.controller';
+import { ProductsService } from '@/products/services/products.service';
 import { User } from '@/users/entities/user.entity';
 
-describe('DrinksController', () => {
-  let controller: DrinksController;
+describe('ProductsController', () => {
+  let controller: ProductsController;
   let service: Record<
     'findAll' | 'findOne' | 'create' | 'update' | 'remove',
     jest.Mock
@@ -23,14 +23,14 @@ describe('DrinksController', () => {
     };
 
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [DrinksController],
-      providers: [{ provide: DrinksService, useValue: service }],
+      controllers: [ProductsController],
+      providers: [{ provide: ProductsService, useValue: service }],
     }).compile();
 
-    controller = module.get(DrinksController);
+    controller = module.get(ProductsController);
   });
 
-  it('should return a page of the drinks', async () => {
+  it('should return a page of the products', async () => {
     const query = { page: 1, limit: 10, warehouseId: 5 };
     service.findAll.mockResolvedValue({ items: [] });
 
@@ -40,13 +40,13 @@ describe('DrinksController', () => {
     expect(service.findAll).toHaveBeenCalledWith(user, query);
   });
 
-  it('should return one drink', async () => {
+  it('should return one product', async () => {
     await controller.findOne(3, user);
 
     expect(service.findOne).toHaveBeenCalledWith(3, user);
   });
 
-  it('should create a drink', async () => {
+  it('should create a product', async () => {
     const dto = {
       code: '352',
       name: 'FANTA',
@@ -60,13 +60,13 @@ describe('DrinksController', () => {
     expect(service.create).toHaveBeenCalledWith(dto, user);
   });
 
-  it('should update a drink', async () => {
+  it('should update a product', async () => {
     await controller.update(3, { quantity: 10 }, user);
 
     expect(service.update).toHaveBeenCalledWith(3, { quantity: 10 }, user);
   });
 
-  it('should delete a drink', async () => {
+  it('should delete a product', async () => {
     await controller.remove(3, user);
 
     expect(service.remove).toHaveBeenCalledWith(3, user);
@@ -76,14 +76,14 @@ describe('DrinksController', () => {
     it.each(['create', 'update', 'remove'] as const)(
       'should let only admins call %s',
       (method) => {
-        expect(rolesOf(DrinksController.prototype[method])).toEqual(ADMINS);
+        expect(rolesOf(ProductsController.prototype[method])).toEqual(ADMINS);
       },
     );
 
     it.each(['findAll', 'findOne'] as const)(
       'should let every logged in user call %s',
       (method) => {
-        expect(rolesOf(DrinksController.prototype[method])).toBeUndefined();
+        expect(rolesOf(ProductsController.prototype[method])).toBeUndefined();
       },
     );
   });

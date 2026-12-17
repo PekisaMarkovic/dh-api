@@ -1,13 +1,13 @@
 export interface PurchaseItem {
   name: string;
   quantity: number;
-  /** the drink of the warehouse the AI matched the line to, null when none is the same drink */
-  drinkId: number | null;
+  /** the product of the warehouse the AI matched the line to, null when none is the same product */
+  productId: number | null;
 }
 
-/** A drink of the warehouse, sent to the AI so it can match the lines to them */
-export interface KnownDrink {
-  drinkId: number;
+/** A product of the warehouse, sent to the AI so it can match the lines to them */
+export interface KnownProduct {
+  productId: number;
   name: string;
 }
 
@@ -29,12 +29,12 @@ export interface PurchaseExtraction {
 export interface AiProvider {
   extractPurchaseItems(
     file: AiFile,
-    drinks: KnownDrink[],
+    products: KnownProduct[],
   ): Promise<PurchaseExtraction>;
 }
 
 export const PURCHASE_PROMPT =
-  'This is a purchase document (invoice, proforma or delivery note) with the drinks that were bought. ' +
+  'This is a purchase document (invoice, proforma or delivery note) with the products that were bought. ' +
   'List every line item as its name and the quantity bought. Ignore everything else: prices, codes, VAT, totals, ' +
   'company data. Keep the name exactly as written on the document. ' +
   'The quantity is a whole number of units. If there are no items, return an empty list. ' +
@@ -45,15 +45,16 @@ export const PURCHASE_PROMPT =
   '(for example "Predracun", "Faktura", "Otpremnica"); ' +
   'documentNumber is the number of the document (for example "40/26").';
 
-/** The prompt with the drinks of the warehouse as they are now (a drink can be added or renamed at any time) */
-export const purchasePrompt = (drinks: KnownDrink[]): string =>
+/** The prompt with the products of the warehouse as they are now (a product can be added or renamed at any time) */
+export const purchasePrompt = (products: KnownProduct[]): string =>
   PURCHASE_PROMPT +
-  '\n\nThese are the drinks of the warehouse, one per line as "id: name". For every line item set drinkId ' +
-  'to the id of the same drink: the same product and the same size and packaging (0.33L is not 0.5L). ' +
+  '\n\nThese are the products of the warehouse, one per line as "id: name". For every line item set productId ' +
+  'to the id of the same product: the same product and the same size and packaging (0.33L is not 0.5L). ' +
   'Names on documents are often shortened or written differently ("CC 0.5 PET" can be "Coca-Cola 0.5L"). ' +
-  'Set drinkId to 0 when none of them is the same drink, never guess.\n' +
-  (drinks.map((drink) => `${drink.drinkId}: ${drink.name}`).join('\n') ||
-    '(no drinks)');
+  'Set productId to 0 when none of them is the same product, never guess.\n' +
+  (products
+    .map((product) => `${product.productId}: ${product.name}`)
+    .join('\n') || '(no products)');
 
 /** The name of the document, e.g. "PRIVATNA ZURKA Predracun 40/26"; null when the AI found none of it */
 export const composeTitle = (head: {
@@ -66,15 +67,17 @@ export const composeTitle = (head: {
     .filter(Boolean)
     .join(' ') || null;
 
-/** Keeps only valid lines and only drinks that were sent, so a provider can not return rubbish */
+/** Keeps only valid lines and only products that were sent, so a provider can not return rubbish */
 export const cleanItems = (
   items: Partial<PurchaseItem>[],
-  drinkIds: Set<number>,
+  productIds: Set<number>,
 ): PurchaseItem[] =>
   items
     .map((item) => ({
       name: String(item.name ?? '').trim(),
       quantity: Math.trunc(Number(item.quantity)),
-      drinkId: drinkIds.has(Number(item.drinkId)) ? Number(item.drinkId) : null,
+      productId: productIds.has(Number(item.productId))
+        ? Number(item.productId)
+        : null,
     }))
     .filter((item) => item.name && item.quantity > 0);

@@ -1,24 +1,24 @@
 import { GUARDS_METADATA } from '@nestjs/common/constants';
-import { PublicDrinksController } from '@/clients/controllers/public-drinks.controller';
+import { PublicProductsController } from '@/clients/controllers/public-products.controller';
 import { ClientAccessGuard } from '@/clients/guards/client-access.guard';
-import { PublicDrinksService } from '@/clients/services/public-drinks.service';
+import { PublicProductsService } from '@/clients/services/public-products.service';
 import { isPublic } from '@/common/testing/controller.helpers';
 import { Client } from '@/clients/entities/client.entity';
 
-describe('PublicDrinksController', () => {
+describe('PublicProductsController', () => {
   const service = { findAll: jest.fn().mockReturnValue('page') };
-  const controller = new PublicDrinksController(
-    service as unknown as PublicDrinksService,
+  const controller = new PublicProductsController(
+    service as unknown as PublicProductsService,
   );
 
   it('should skip the login (JWT) but ask for the access key of a client', () => {
-    expect(isPublic(PublicDrinksController)).toBe(true);
+    expect(isPublic(PublicProductsController)).toBe(true);
     expect(
-      Reflect.getMetadata(GUARDS_METADATA, PublicDrinksController),
+      Reflect.getMetadata(GUARDS_METADATA, PublicProductsController),
     ).toContain(ClientAccessGuard);
   });
 
-  it('should list the drinks of the client', () => {
+  it('should list the products of the client', () => {
     const client = { companyId: 1 } as Client;
     const query = { page: 2, limit: 10 };
 

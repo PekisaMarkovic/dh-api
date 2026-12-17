@@ -6,7 +6,7 @@ import {
   Notification,
   NotificationType,
 } from '@/notifications/entities/notification.entity';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { Proforma } from '@/proformas/entities/proforma.entity';
 import { FeaturesService } from '@/features/services/features.service';
 import { FeatureEnum } from '@/features/feature.enum';
@@ -87,16 +87,16 @@ export class NotificationsService {
   }
 
   /**
-   * Reports every drink whose stock got worse (ok -> warning, ok/warning -> critical) with this change.
-   * `drink` is the state before the change.
+   * Reports every product whose stock got worse (ok -> warning, ok/warning -> critical) with this change.
+   * `product` is the state before the change.
    */
   async notifyStockDrops(
     companyId: number,
-    changes: { drink: Drink; quantityAfter: number }[],
+    changes: { product: Product; quantityAfter: number }[],
   ) {
-    for (const { drink, quantityAfter } of changes) {
-      const before = getStockLevel(drink);
-      const after = getStockLevel({ ...drink, quantity: quantityAfter });
+    for (const { product, quantityAfter } of changes) {
+      const before = getStockLevel(product);
+      const after = getStockLevel({ ...product, quantity: quantityAfter });
 
       if (SEVERITY[after] <= SEVERITY[before]) continue;
 
@@ -106,8 +106,8 @@ export class NotificationsService {
           after === 'critical'
             ? NotificationType.STOCK_CRITICAL
             : NotificationType.STOCK_WARNING,
-        entityId: drink.drinkId,
-        data: { name: drink.name, quantity: quantityAfter },
+        entityId: product.productId,
+        data: { name: product.name, quantity: quantityAfter },
       });
     }
   }

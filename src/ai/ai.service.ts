@@ -14,7 +14,7 @@ import {
 import {
   AiFile,
   AiProvider,
-  KnownDrink,
+  KnownProduct,
   PurchaseExtraction,
 } from '@/ai/ai.types';
 import { GroqProvider } from '@/ai/providers/groq.provider';
@@ -38,20 +38,20 @@ export class AiService {
   constructor(private readonly configService: ConfigService) {}
 
   /**
-   * Reads the drinks and their quantities from an image or a PDF and matches them to the given drinks
+   * Reads the products and their quantities from an image or a PDF and matches them to the given products
    * @throws ServiceUnavailableException if the AI is not set up, has no quota or the key is wrong
    * @throws BadGatewayException if the AI fails or returns rubbish
    */
   async extractPurchaseItems(
     file: AiFile,
-    drinks: KnownDrink[],
+    products: KnownProduct[],
   ): Promise<PurchaseExtraction> {
     const provider = this.getProvider();
 
     return this.limit.run(async () => {
       for (let attempt = 0; ; attempt++) {
         try {
-          return await provider.extractPurchaseItems(file, drinks);
+          return await provider.extractPurchaseItems(file, products);
         } catch (error) {
           if (isRetryable(error) && attempt < AI_MAX_RETRIES) {
             const delay = AI_RETRY_BASE_DELAY_MS * 2 ** attempt;

@@ -9,7 +9,7 @@ describe('CreateOrderDto', () => {
     phone: '+381 64 123 4567',
     address: 'Bulevar kralja Aleksandra 73, Beograd',
     pickupDate: '2026-11-27',
-    items: [{ drinkId: 1, quantity: 2 }],
+    items: [{ productId: 1, quantity: 2 }],
   };
 
   const errorsOf = async (body: object) =>
@@ -42,21 +42,21 @@ describe('CreateOrderDto', () => {
     }
   });
 
-  it('should refuse an empty cart, a drink twice and a bad quantity', async () => {
+  it('should refuse an empty cart, a product twice and a bad quantity', async () => {
     expect(await errorsOf({ ...valid, items: [] })).toContain('items');
     expect(
       await errorsOf({
         ...valid,
         items: [
-          { drinkId: 1, quantity: 1 },
-          { drinkId: 1, quantity: 2 },
+          { productId: 1, quantity: 1 },
+          { productId: 1, quantity: 2 },
         ],
       }),
     ).toContain('items');
 
     for (const quantity of [0, -1, 1.5, 1000]) {
       expect(
-        await errorsOf({ ...valid, items: [{ drinkId: 1, quantity }] }),
+        await errorsOf({ ...valid, items: [{ productId: 1, quantity }] }),
       ).toContain('items');
     }
   });

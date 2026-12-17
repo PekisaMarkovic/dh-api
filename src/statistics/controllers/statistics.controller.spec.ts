@@ -7,7 +7,7 @@ import { User } from '@/users/entities/user.entity';
 describe('StatisticsController', () => {
   let controller: StatisticsController;
   let service: Record<
-    'getProformaStats' | 'getSalesTrend' | 'getTopDrinks' | 'getLowStock',
+    'getProformaStats' | 'getSalesTrend' | 'getTopProducts' | 'getLowStock',
     jest.Mock
   >;
 
@@ -17,7 +17,7 @@ describe('StatisticsController', () => {
     service = {
       getProformaStats: jest.fn(),
       getSalesTrend: jest.fn(),
-      getTopDrinks: jest.fn(),
+      getTopProducts: jest.fn(),
       getLowStock: jest.fn(),
     };
 
@@ -37,7 +37,7 @@ describe('StatisticsController', () => {
     expect(service.getProformaStats).toHaveBeenCalledWith(user, query);
   });
 
-  it.each(['getSalesTrend', 'getTopDrinks'] as const)(
+  it.each(['getSalesTrend', 'getTopProducts'] as const)(
     '%s should pass the user and the days',
     async (method) => {
       const query = { from: '2026-10-01', to: '2026-10-31' };
@@ -48,7 +48,7 @@ describe('StatisticsController', () => {
     },
   );
 
-  it('should return the low drinks of the user', async () => {
+  it('should return the low products of the user', async () => {
     await controller.getLowStock(user);
 
     expect(service.getLowStock).toHaveBeenCalledWith(user);
@@ -57,7 +57,7 @@ describe('StatisticsController', () => {
   it.each([
     'getProformaStats',
     'getSalesTrend',
-    'getTopDrinks',
+    'getTopProducts',
     'getLowStock',
   ] as const)('should let every logged in user call %s', (method) => {
     expect(rolesOf(StatisticsController.prototype[method])).toBeUndefined();

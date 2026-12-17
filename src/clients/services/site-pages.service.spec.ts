@@ -8,7 +8,7 @@ import { Seo } from '@/clients/entities/seo.entity';
 import { SitePagesService } from '@/clients/services/site-pages.service';
 import { WebsiteService } from '@/clients/services/website.service';
 import { SectionType } from '@/clients/website.types';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { User } from '@/users/entities/user.entity';
 
 describe('SitePagesService', () => {
@@ -32,7 +32,7 @@ describe('SitePagesService', () => {
   };
   let pageSectionRepository: { save: jest.Mock; create: jest.Mock };
   let seoRepository: { update: jest.Mock; delete: jest.Mock };
-  let drinkRepository: { count: jest.Mock };
+  let productRepository: { count: jest.Mock };
   let manager: { delete: jest.Mock; save: jest.Mock; create: jest.Mock };
   let website: {
     load: jest.Mock;
@@ -94,7 +94,7 @@ describe('SitePagesService', () => {
       create: jest.fn((e: unknown) => e),
     };
     seoRepository = { update: jest.fn(), delete: jest.fn() };
-    drinkRepository = { count: jest.fn().mockResolvedValue(2) };
+    productRepository = { count: jest.fn().mockResolvedValue(2) };
     website = {
       load: jest.fn().mockResolvedValue(client),
       findOne: jest.fn().mockResolvedValue('site'),
@@ -107,7 +107,7 @@ describe('SitePagesService', () => {
       sectionRepository as unknown as Repository<Section>,
       pageSectionRepository as unknown as Repository<PageSection>,
       seoRepository as unknown as Repository<Seo>,
-      drinkRepository as unknown as Repository<Drink>,
+      productRepository as unknown as Repository<Product>,
       website as unknown as WebsiteService,
       { findForCompany: jest.fn() } as unknown as CategoriesService,
     );
@@ -336,7 +336,7 @@ describe('SitePagesService', () => {
         name: 'Glavni hero',
         title: 'Novi',
         paragraph1: 'not of a hero',
-        drinkIds: [1, 2],
+        productIds: [1, 2],
       });
 
       expect(sectionRepository.save).toHaveBeenCalledWith(
@@ -345,7 +345,7 @@ describe('SitePagesService', () => {
           content: { title: 'Novi', text: 'Tekst' },
         }),
       );
-      expect(drinkRepository.count).not.toHaveBeenCalled();
+      expect(productRepository.count).not.toHaveBeenCalled();
     });
 
     it('should sanitize the HTML of a text section before it is saved', async () => {
@@ -375,33 +375,33 @@ describe('SitePagesService', () => {
       );
     });
 
-    it('should save the picked drinks of the company', async () => {
+    it('should save the picked products of the company', async () => {
       sectionRepository.findOne.mockResolvedValue(
         section({ type: SectionType.FEATURED, content: {} }),
       );
 
-      await service.updateSection(user, 7, { drinkIds: [5, 6] });
+      await service.updateSection(user, 7, { productIds: [5, 6] });
 
-      expect(drinkRepository.count).toHaveBeenCalledWith({
+      expect(productRepository.count).toHaveBeenCalledWith({
         where: expect.objectContaining({ companyId: 4 }),
       });
       expect(sectionRepository.save).toHaveBeenCalledWith(
-        expect.objectContaining({ content: { drinkIds: [5, 6] } }),
+        expect.objectContaining({ content: { productIds: [5, 6] } }),
       );
     });
 
-    it('should refuse an odd number of drinks and a drink of another company', async () => {
+    it('should refuse an odd number of products and a product of another company', async () => {
       sectionRepository.findOne.mockResolvedValue(
         section({ type: SectionType.FEATURED, content: {} }),
       );
 
       await expect(
-        service.updateSection(user, 7, { drinkIds: [5, 6, 7] }),
+        service.updateSection(user, 7, { productIds: [5, 6, 7] }),
       ).rejects.toThrow(BadRequestException);
 
-      drinkRepository.count.mockResolvedValue(1);
+      productRepository.count.mockResolvedValue(1);
       await expect(
-        service.updateSection(user, 7, { drinkIds: [5, 999] }),
+        service.updateSection(user, 7, { productIds: [5, 999] }),
       ).rejects.toThrow(BadRequestException);
       expect(sectionRepository.save).not.toHaveBeenCalled();
     });
@@ -436,7 +436,7 @@ describe('SitePagesService', () => {
       );
     });
 
-    it('should refuse a picture for the recommended drinks', async () => {
+    it('should refuse a picture for the recommended products', async () => {
       sectionRepository.findOne.mockResolvedValue(
         section({ type: SectionType.FEATURED }),
       );

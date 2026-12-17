@@ -32,7 +32,7 @@ import { SectionContent, SectionType } from '@/clients/website.types';
 import { WebsiteDto, WebsiteService } from '@/clients/services/website.service';
 import { sanitizeRichText } from '@/clients/rich-text';
 import { slugify } from '@/common/helpers/slug.helpers';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { User } from '@/users/entities/user.entity';
 
 /** The name a new section gets in the dashboard */
@@ -59,8 +59,8 @@ export class SitePagesService {
     private readonly pageSectionRepository: Repository<PageSection>,
     @InjectRepository(Seo)
     private readonly seoRepository: Repository<Seo>,
-    @InjectRepository(Drink)
-    private readonly drinkRepository: Repository<Drink>,
+    @InjectRepository(Product)
+    private readonly productRepository: Repository<Product>,
     private readonly websiteService: WebsiteService,
     private readonly categoriesService: CategoriesService,
   ) {}
@@ -269,25 +269,25 @@ export class SitePagesService {
       content.showButton = dto.showButton;
     }
 
-    if (section.type === SectionType.FEATURED && dto.drinkIds) {
-      // the site shows the recommended drinks in pairs
-      if (dto.drinkIds.length % 2) {
+    if (section.type === SectionType.FEATURED && dto.productIds) {
+      // the site shows the recommended products in pairs
+      if (dto.productIds.length % 2) {
         throw new BadRequestException(
-          'Pick an even number of drinks (2, 4, 6, 8 or 10).',
+          'Pick an even number of products (2, 4, 6, 8 or 10).',
         );
       }
 
-      const found = await this.drinkRepository.count({
-        where: { drinkId: In(dto.drinkIds), companyId: client.companyId },
+      const found = await this.productRepository.count({
+        where: { productId: In(dto.productIds), companyId: client.companyId },
       });
 
-      if (found !== dto.drinkIds.length) {
+      if (found !== dto.productIds.length) {
         throw new BadRequestException(
-          'One of the picked drinks does not exist.',
+          'One of the picked products does not exist.',
         );
       }
 
-      content.drinkIds = dto.drinkIds;
+      content.productIds = dto.productIds;
     }
 
     if (section.type === SectionType.FAQ && dto.faq) {

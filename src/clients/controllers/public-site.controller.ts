@@ -23,7 +23,7 @@ export class PublicSiteController {
   @Get()
   @ApiOperation({
     summary:
-      'Everything the site shows: general info, the sections with their pictures and the recommended drinks',
+      'Everything the site shows: general info, the sections with their pictures and the recommended products',
   })
   find(@CurrentClient() client: Client): Promise<PublicSiteDto> {
     return this.publicSiteService.find(client);

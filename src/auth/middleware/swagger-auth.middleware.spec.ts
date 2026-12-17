@@ -27,7 +27,7 @@ describe('swaggerAuth', () => {
   });
 
   it('should leave the other routes of the api alone', async () => {
-    await run('/api/drinks');
+    await run('/api/products');
 
     expect(next).toHaveBeenCalled();
     expect(validateUser).not.toHaveBeenCalled();

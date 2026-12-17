@@ -16,7 +16,7 @@ import {
 export class CreateProformaItemDto {
   @ApiProperty()
   @IsInt()
-  drinkId: number;
+  productId: number;
 
   @ApiProperty({ example: 6 })
   @IsInt()
@@ -27,7 +27,7 @@ export class CreateProformaItemDto {
     required: false,
     example: 2.5,
     description:
-      'Price per unit for this proforma only, the price of the drink is used when it is missing',
+      'Price per unit for this proforma only, the price of the product is used when it is missing',
   })
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 3 })
@@ -38,7 +38,8 @@ export class CreateProformaItemDto {
   @ApiProperty({
     required: false,
     example: 10,
-    description: 'Discount in percent, 0 - 100, lowers the price of this drink',
+    description:
+      'Discount in percent, 0 - 100, lowers the price of this product',
   })
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })

@@ -4,7 +4,7 @@ import { IsInt, Max, Min, ValidateIf } from 'class-validator';
 export class AddPackagingDto {
   @ApiProperty()
   @IsInt()
-  drinkId: number;
+  productId: number;
 }
 
 export class CreatePackagingReturnDto {
@@ -24,7 +24,7 @@ export class CreatePackagingReturnDto {
 
   @ApiProperty()
   @IsInt()
-  drinkId: number;
+  productId: number;
 
   @ApiProperty({ example: 12 })
   @IsInt()

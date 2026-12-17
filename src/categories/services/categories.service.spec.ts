@@ -22,7 +22,7 @@ describe('CategoriesService', () => {
     manager: { createQueryBuilder: jest.Mock; transaction: jest.Mock };
   };
   let companiesService: { assertCanAccess: jest.Mock };
-  // the query of the numbers of drinks per category
+  // the query of the numbers of products per category
   let countQuery: Record<string, jest.Mock>;
   // the queries inside the transaction of remove
   let deleteQuery: Record<string, jest.Mock>;
@@ -87,13 +87,13 @@ describe('CategoriesService', () => {
   });
 
   describe('findAll', () => {
-    it('should return the categories of the company of the user newest first, with the number of their drinks', async () => {
+    it('should return the categories of the company of the user newest first, with the number of their products', async () => {
       categoryRepository.find.mockResolvedValue([
         category({ categoryId: 1, name: 'Pivo' }),
         category({ categoryId: 2, name: 'Vino' }),
       ]);
       countQuery.getRawMany.mockResolvedValue([
-        { categoryId: 1, drinksCount: '12' },
+        { categoryId: 1, productsCount: '12' },
       ]);
 
       const result = await service.findAll(user);
@@ -102,19 +102,19 @@ describe('CategoriesService', () => {
         where: { companyId: 1 },
         order: { createdAt: 'DESC', categoryId: 'DESC' },
       });
-      expect(result.map((c) => [c.name, c.drinksCount])).toEqual([
+      expect(result.map((c) => [c.name, c.productsCount])).toEqual([
         ['Pivo', 12],
         ['Vino', 0],
       ]);
     });
 
-    it('should not count the deleted drinks', async () => {
+    it('should not count the deleted products', async () => {
       categoryRepository.find.mockResolvedValue([category()]);
 
       await service.findAll(user);
 
       expect(countQuery.innerJoin).toHaveBeenCalledWith(
-        'drinks',
+        'products',
         'd',
         expect.stringContaining('d.deleted_at IS NULL'),
       );
@@ -146,17 +146,17 @@ describe('CategoriesService', () => {
     });
   });
 
-  describe('findWithDrinks', () => {
-    it('should leave out the categories without drinks', async () => {
+  describe('findWithProducts', () => {
+    it('should leave out the categories without products', async () => {
       categoryRepository.find.mockResolvedValue([
         category({ categoryId: 1, name: 'Pivo' }),
         category({ categoryId: 2, name: 'Vino' }),
       ]);
       countQuery.getRawMany.mockResolvedValue([
-        { categoryId: 2, drinksCount: '3' },
+        { categoryId: 2, productsCount: '3' },
       ]);
 
-      const result = await service.findWithDrinks(1);
+      const result = await service.findWithProducts(1);
 
       expect(result.map((c) => c.name)).toEqual(['Vino']);
     });
@@ -281,12 +281,12 @@ describe('CategoriesService', () => {
   });
 
   describe('remove', () => {
-    it('should take the drinks out of the category and soft delete it', async () => {
+    it('should take the products out of the category and soft delete it', async () => {
       categoryRepository.findOne.mockResolvedValue(category());
 
       await service.remove(3, user);
 
-      expect(deleteQuery.from).toHaveBeenCalledWith('drink_categories');
+      expect(deleteQuery.from).toHaveBeenCalledWith('product_categories');
       expect(deleteQuery.where).toHaveBeenCalledWith(
         'category_id = :categoryId',
         { categoryId: 3 },

@@ -35,18 +35,18 @@ export class PurchaseImportItem {
 
   @ApiProperty({
     nullable: true,
-    description: 'The drink we matched by the name',
+    description: 'The product we matched by the name',
   })
-  @Column({ name: 'suggested_drink_id', type: 'int', nullable: true })
-  suggestedDrinkId: number | null;
+  @Column({ name: 'suggested_product_id', type: 'int', nullable: true })
+  suggestedProductId: number | null;
 
   @ApiProperty({
     nullable: true,
     description:
-      'The drink the user added it to, empty when the line was skipped',
+      'The product the user added it to, empty when the line was skipped',
   })
-  @Column({ name: 'applied_drink_id', type: 'int', nullable: true })
-  appliedDrinkId: number | null;
+  @Column({ name: 'applied_product_id', type: 'int', nullable: true })
+  appliedProductId: number | null;
 
   @ApiProperty({
     nullable: true,

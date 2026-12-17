@@ -22,7 +22,12 @@ const section = (
 
 const completeSections = () => [
   section(1, 'hero', { title: 't', subtitle: 's', text: 'x', buttonText: 'b' }),
-  section(2, 'featured', { title: 't', buttonText: 'b', drinkIds: [1] }, null),
+  section(
+    2,
+    'featured',
+    { title: 't', buttonText: 'b', productIds: [1] },
+    null,
+  ),
   section(3, 'story', {
     title: 't',
     paragraph1: 'a',
@@ -91,7 +96,7 @@ describe('getCompleteness', () => {
       'section.7.image',
       'section.8.title',
       'section.8.buttonText',
-      'section.8.drinks',
+      'section.8.products',
       'section.9.text',
       'section.9.buttonText',
       'section.9.image',

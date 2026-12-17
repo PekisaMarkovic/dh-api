@@ -329,15 +329,19 @@ describe('CustomersService', () => {
     });
   });
 
-  it('should sum the drinks of a customer with the amounts as numbers', async () => {
+  it('should sum the products of a customer with the amounts as numbers', async () => {
     customerRepository.findOne.mockResolvedValue(storedCustomer());
     customerRepository.manager.query = jest
       .fn()
       .mockResolvedValue([
-        { drinkId: 2, name: 'JELEN', quantity: 29, amount: '2610.00' },
+        { productId: 2, name: 'JELEN', quantity: 29, amount: '2610.00' },
       ]);
 
-    const rows = await service.findDrinks(9, ProformaStatusEnums.ACTIVE, user);
+    const rows = await service.findProducts(
+      9,
+      ProformaStatusEnums.ACTIVE,
+      user,
+    );
 
     expect(customerRepository.manager.query).toHaveBeenCalledWith(
       expect.any(String),

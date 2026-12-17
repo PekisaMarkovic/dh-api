@@ -5,7 +5,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Company } from '@/companies/entities/company.entity';
 import { CompaniesService } from '@/companies/services/companies.service';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { MailerService } from '@/mailer/services/mailer.service';
 import { NotificationType } from '@/notifications/entities/notification.entity';
 import { NotificationsService } from '@/notifications/services/notifications.service';
@@ -13,7 +13,7 @@ import { StockAlertsService } from '@/stock-alerts/services/stock-alerts.service
 
 describe('StockAlertsService', () => {
   let service: StockAlertsService;
-  let drinkRepository: { find: jest.Mock };
+  let productRepository: { find: jest.Mock };
   let companyRepository: { find: jest.Mock };
   let companiesService: { findUsers: jest.Mock };
   let mailerService: { sendStockDigestMail: jest.Mock };
@@ -21,7 +21,7 @@ describe('StockAlertsService', () => {
   let notificationsService: { notifyCompany: jest.Mock };
 
   // quantity, warning level, critical level
-  const drink = (
+  const product = (
     name: string,
     quantity: number,
     warningQuantity = 12,
@@ -56,7 +56,7 @@ describe('StockAlertsService', () => {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
 
-    drinkRepository = { find: jest.fn().mockResolvedValue([]) };
+    productRepository = { find: jest.fn().mockResolvedValue([]) };
     companyRepository = { find: jest.fn().mockResolvedValue([]) };
     companiesService = { findUsers: jest.fn().mockResolvedValue(users) };
     mailerService = { sendStockDigestMail: jest.fn().mockResolvedValue(2) };
@@ -70,7 +70,7 @@ describe('StockAlertsService', () => {
           useValue: { has: jest.fn().mockResolvedValue(true) },
         },
         StockAlertsService,
-        { provide: getRepositoryToken(Drink), useValue: drinkRepository },
+        { provide: getRepositoryToken(Product), useValue: productRepository },
         { provide: getRepositoryToken(Company), useValue: companyRepository },
         { provide: CompaniesService, useValue: companiesService },
         { provide: MailerService, useValue: mailerService },
@@ -119,14 +119,14 @@ describe('StockAlertsService', () => {
         { companyId: 1 },
         { companyId: 2 },
       ]);
-      drinkRepository.find.mockResolvedValue([drink('FANTA', 2)]);
+      productRepository.find.mockResolvedValue([product('FANTA', 2)]);
 
       await service.sendDigestToAllCompanies();
 
-      expect(drinkRepository.find).toHaveBeenCalledWith(
+      expect(productRepository.find).toHaveBeenCalledWith(
         expect.objectContaining({ where: { companyId: 1 } }),
       );
-      expect(drinkRepository.find).toHaveBeenCalledWith(
+      expect(productRepository.find).toHaveBeenCalledWith(
         expect.objectContaining({ where: { companyId: 2 } }),
       );
     });
@@ -136,9 +136,9 @@ describe('StockAlertsService', () => {
         { companyId: 1 },
         { companyId: 2 },
       ]);
-      drinkRepository.find
+      productRepository.find
         .mockRejectedValueOnce(new Error('db down'))
-        .mockResolvedValueOnce([drink('FANTA', 2)]);
+        .mockResolvedValueOnce([product('FANTA', 2)]);
 
       await expect(service.sendDigestToAllCompanies()).resolves.toBeUndefined();
 
@@ -147,18 +147,18 @@ describe('StockAlertsService', () => {
   });
 
   describe('sendDigest', () => {
-    it('should look at the drinks of the company with their warehouses', async () => {
+    it('should look at the products of the company with their warehouses', async () => {
       await service.sendDigest(1);
 
-      expect(drinkRepository.find).toHaveBeenCalledWith({
+      expect(productRepository.find).toHaveBeenCalledWith({
         where: { companyId: 1 },
         relations: ['warehouse'],
         order: { name: 'ASC' },
       });
     });
 
-    it('should send nothing when no drink is low', async () => {
-      drinkRepository.find.mockResolvedValue([drink('FANTA', 100)]);
+    it('should send nothing when no product is low', async () => {
+      productRepository.find.mockResolvedValue([product('FANTA', 100)]);
 
       await expect(service.sendDigest(1)).resolves.toEqual({
         critical: 0,
@@ -170,10 +170,10 @@ describe('StockAlertsService', () => {
     });
 
     it('should separate what has to be bought again (critical) from what has a warning', async () => {
-      drinkRepository.find.mockResolvedValue([
-        drink('FANTA', 2),
-        drink('TUBORG', 8),
-        drink('PEPSI', 100),
+      productRepository.find.mockResolvedValue([
+        product('FANTA', 2),
+        product('TUBORG', 8),
+        product('PEPSI', 100),
       ]);
 
       const result = await service.sendDigest(1);
@@ -200,11 +200,11 @@ describe('StockAlertsService', () => {
       ]);
     });
 
-    it('should put the emptiest drink first, and the names in order when the quantity is the same', async () => {
-      drinkRepository.find.mockResolvedValue([
-        drink('SPRITE', 3),
-        drink('FANTA', 3),
-        drink('COCA COLA', -2),
+    it('should put the emptiest product first, and the names in order when the quantity is the same', async () => {
+      productRepository.find.mockResolvedValue([
+        product('SPRITE', 3),
+        product('FANTA', 3),
+        product('COCA COLA', -2),
       ]);
 
       await service.sendDigest(1);
@@ -227,7 +227,7 @@ describe('StockAlertsService', () => {
     });
 
     it('should send the mail only to the employees that have an email, with the name and the language', async () => {
-      drinkRepository.find.mockResolvedValue([drink('FANTA', 2)]);
+      productRepository.find.mockResolvedValue([product('FANTA', 2)]);
 
       await service.sendDigest(1);
 
@@ -242,7 +242,7 @@ describe('StockAlertsService', () => {
     });
 
     it('should return the number of mails that were sent', async () => {
-      drinkRepository.find.mockResolvedValue([drink('FANTA', 2)]);
+      productRepository.find.mockResolvedValue([product('FANTA', 2)]);
       mailerService.sendStockDigestMail.mockResolvedValue(1);
 
       const result = await service.sendDigest(1);
@@ -251,7 +251,7 @@ describe('StockAlertsService', () => {
     });
 
     it('should not send a mail when nobody in the company has an email', async () => {
-      drinkRepository.find.mockResolvedValue([drink('FANTA', 2)]);
+      productRepository.find.mockResolvedValue([product('FANTA', 2)]);
       companiesService.findUsers.mockResolvedValue([users[2]]);
 
       const result = await service.sendDigest(1);
@@ -260,9 +260,9 @@ describe('StockAlertsService', () => {
       expect(result).toEqual({ critical: 1, warning: 0, recipients: 0 });
     });
 
-    it('should use empty texts for a drink without a warehouse or a code', async () => {
-      drinkRepository.find.mockResolvedValue([
-        { ...drink('FANTA', 2, 12, 5, null), code: null },
+    it('should use empty texts for a product without a warehouse or a code', async () => {
+      productRepository.find.mockResolvedValue([
+        { ...product('FANTA', 2, 12, 5, null), code: null },
       ]);
 
       await service.sendDigest(1);

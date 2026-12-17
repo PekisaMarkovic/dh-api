@@ -19,7 +19,7 @@ export class Image {
 
   @ApiProperty({
     description: 'Path of the file in the bucket',
-    example: 'production/company-knez-bar-3/drinks/12/1764100000000.webp',
+    example: 'production/company-knez-bar-3/products/12/1764100000000.webp',
   })
   @Index({ unique: true })
   @Column({ length: 500 })

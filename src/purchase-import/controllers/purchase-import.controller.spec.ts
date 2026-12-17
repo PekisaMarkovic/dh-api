@@ -48,7 +48,7 @@ describe('PurchaseImportController', () => {
   it('should add the checked lines to the stock', async () => {
     const dto = {
       purchaseImportId: 10,
-      items: [{ purchaseImportItemId: 1, drinkId: 128, quantity: 2 }],
+      items: [{ purchaseImportItemId: 1, productId: 128, quantity: 2 }],
     };
     service.apply.mockResolvedValue({ updated: 1 });
 

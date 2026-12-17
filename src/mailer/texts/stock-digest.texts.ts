@@ -15,7 +15,7 @@ export type StockDigestTexts = {
   subjectAllGood: (part: string) => string;
   criticalTitle: string;
   warningTitle: string;
-  drink: string;
+  product: string;
   stock: string;
   criticalLimit: string;
   warningLimit: string;
@@ -40,7 +40,7 @@ export const STOCK_DIGEST_TEXTS: Record<LanguageEnums, StockDigestTexts> = {
       'Sve je u redu: nijedno piće nije ispod praga za upozorenje ni ispod granice za dokupljivanje.',
     criticalTitle: 'Treba dokupiti',
     warningTitle: 'Upozorenje, zaliha je niska',
-    drink: 'Piće',
+    product: 'Piće',
     stock: 'Stanje',
     criticalLimit: 'Granica',
     warningLimit: 'Prag',
@@ -57,14 +57,14 @@ export const STOCK_DIGEST_TEXTS: Record<LanguageEnums, StockDigestTexts> = {
     subjectAllGood: (part) => `${part} stock overview: all good`,
     intro: (c, w) => `To buy again: ${c}. Low stock (warning): ${w}.`,
     allGood:
-      'All good: no drink is below its warning quantity or its buy-again quantity.',
+      'All good: no product is below its warning quantity or its buy-again quantity.',
     criticalTitle: 'Has to be bought again',
     warningTitle: 'Warning, stock is low',
-    drink: 'Drink',
+    product: 'Product',
     stock: 'Stock',
     criticalLimit: 'Limit',
     warningLimit: 'Warning at',
-    button: 'Open drinks',
+    button: 'Open products',
     fallback: 'If the button does not work, open this link:',
     footer: (part) =>
       `This is the ${part.toLowerCase()} overview, it is sent every day at 8:00.`,

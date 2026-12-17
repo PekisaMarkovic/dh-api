@@ -4,35 +4,35 @@ const NO_IDS = new Set<number>();
 
 describe('ai.types', () => {
   describe('cleanItems', () => {
-    it('should keep only the drinks that were sent to the AI', () => {
+    it('should keep only the products that were sent to the AI', () => {
       expect(
         cleanItems(
           [
-            { name: 'FANTA', quantity: 1, drinkId: 128 },
-            { name: 'PEPSI', quantity: 1, drinkId: 999 },
-            { name: 'COLA', quantity: 1, drinkId: 0 },
+            { name: 'FANTA', quantity: 1, productId: 128 },
+            { name: 'PEPSI', quantity: 1, productId: 999 },
+            { name: 'COLA', quantity: 1, productId: 0 },
           ],
           new Set([128]),
-        ).map((item) => item.drinkId),
+        ).map((item) => item.productId),
       ).toEqual([128, null, null]);
     });
 
-    it('should list the drinks in the prompt', () => {
-      const prompt = purchasePrompt([{ drinkId: 128, name: 'FANTA 1.5L' }]);
+    it('should list the products in the prompt', () => {
+      const prompt = purchasePrompt([{ productId: 128, name: 'FANTA 1.5L' }]);
 
       expect(prompt).toContain('128: FANTA 1.5L');
-      expect(prompt).toContain('drinkId');
+      expect(prompt).toContain('productId');
     });
 
     it('should trim the names and keep valid lines', () => {
       expect(
         cleanItems([{ name: '  FANTA 1.5L ', quantity: 2 }], NO_IDS),
-      ).toEqual([{ name: 'FANTA 1.5L', quantity: 2, drinkId: null }]);
+      ).toEqual([{ name: 'FANTA 1.5L', quantity: 2, productId: null }]);
     });
 
     it('should cut the decimals of a quantity', () => {
       expect(cleanItems([{ name: 'FANTA', quantity: 2.9 }], NO_IDS)).toEqual([
-        { name: 'FANTA', quantity: 2, drinkId: null },
+        { name: 'FANTA', quantity: 2, productId: null },
       ]);
     });
 
@@ -45,7 +45,7 @@ describe('ai.types', () => {
           ],
           NO_IDS,
         ),
-      ).toEqual([{ name: 'FANTA', quantity: 1, drinkId: null }]);
+      ).toEqual([{ name: 'FANTA', quantity: 1, productId: null }]);
     });
 
     it('should drop the lines with a quantity that is zero, negative or not a number', () => {

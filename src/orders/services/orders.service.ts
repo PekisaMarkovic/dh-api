@@ -11,7 +11,7 @@ import { In, Repository } from 'typeorm';
 import { Client } from '@/clients/entities/client.entity';
 import { lineTotalCents } from '@/common/helpers/money.helpers';
 import { CompaniesService } from '@/companies/services/companies.service';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { MailerService } from '@/mailer/services/mailer.service';
 import { NotificationType } from '@/notifications/entities/notification.entity';
 import { NotificationsService } from '@/notifications/services/notifications.service';
@@ -33,8 +33,8 @@ export class OrdersService {
   constructor(
     @InjectRepository(Order)
     private readonly orderRepository: Repository<Order>,
-    @InjectRepository(Drink)
-    private readonly drinkRepository: Repository<Drink>,
+    @InjectRepository(Product)
+    private readonly productRepository: Repository<Product>,
     @InjectRepository(Client)
     private readonly clientRepository: Repository<Client>,
     private readonly companiesService: CompaniesService,
@@ -47,7 +47,7 @@ export class OrdersService {
    * An order from the site of the client. The names and the prices are taken from the database
    * (never from the site), then the employees and the buyer get an email.
    * @throws ForbiddenException if the site does not allow ordering
-   * @throws BadRequestException if the day can not be picked or a drink is not on the menu
+   * @throws BadRequestException if the day can not be picked or a product is not on the menu
    */
   async create(client: Client, dto: CreateOrderDto) {
     if (
@@ -62,29 +62,31 @@ export class OrdersService {
       );
     }
 
-    const drinks = await this.drinkRepository.find({
+    const products = await this.productRepository.find({
       where: {
-        drinkId: In(dto.items.map((item) => item.drinkId)),
+        productId: In(dto.items.map((item) => item.productId)),
         companyId: client.companyId,
         isHiddenOnWeb: false,
       },
     });
-    const byId = new Map(drinks.map((drink) => [drink.drinkId, drink]));
+    const byId = new Map(
+      products.map((product) => [product.productId, product]),
+    );
 
     if (byId.size !== dto.items.length) {
       throw new BadRequestException(
-        'One of the drinks is no longer on the menu.',
+        'One of the products is no longer on the menu.',
       );
     }
 
     const items = dto.items.map((item) => {
-      const drink = byId.get(item.drinkId)!;
+      const product = byId.get(item.productId)!;
 
       return {
-        drinkId: drink.drinkId,
-        code: drink.code ?? null,
-        name: drink.name,
-        unitPrice: drink.price,
+        productId: product.productId,
+        code: product.code ?? null,
+        name: product.name,
+        unitPrice: product.price,
         quantity: item.quantity,
       } as OrderItem;
     });
@@ -129,7 +131,7 @@ export class OrdersService {
     });
   }
 
-  /** An order with its drinks */
+  /** An order with its products */
   async findOne(orderId: number, user: User) {
     const order = await this.orderRepository.findOne({
       where: { orderId },

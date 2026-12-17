@@ -11,7 +11,7 @@ import { InvitationsModule } from '@/invitations/invitations.module';
 import { Invitation } from '@/invitations/entities/invitation.entity';
 import { CompaniesModule } from '@/companies/companies.module';
 import { WarehousesModule } from '@/warehouses/warehouses.module';
-import { DrinksModule } from '@/drinks/drinks.module';
+import { ProductsModule } from '@/products/products.module';
 import { CategoriesModule } from '@/categories/categories.module';
 import { CustomersModule } from '@/customers/customers.module';
 import { StockAlertsModule } from '@/stock-alerts/stock-alerts.module';
@@ -20,7 +20,10 @@ import { Customer } from '@/customers/entities/customer.entity';
 import { useDatabaseSsl } from '@/db/ssl';
 import { Company } from '@/companies/entities/company.entity';
 import { Warehouse } from '@/warehouses/entities/warehouse.entity';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
+import { ProductType } from '@/products/entities/product-type.entity';
+import { Variant } from '@/products/entities/variant.entity';
+import { VariantType } from '@/products/entities/variant-type.entity';
 import { Category } from '@/categories/entities/category.entity';
 import { Order } from '@/orders/entities/order.entity';
 import { OrderItem } from '@/orders/entities/order-item.entity';
@@ -80,7 +83,10 @@ import { FeatureRequest } from '@/features/entities/feature-request.entity';
           Invitation,
           Company,
           Warehouse,
-          Drink,
+          Product,
+          ProductType,
+          Variant,
+          VariantType,
           Category,
           Order,
           OrderItem,
@@ -116,7 +122,7 @@ import { FeatureRequest } from '@/features/entities/feature-request.entity';
     InvitationsModule,
     CompaniesModule,
     WarehousesModule,
-    DrinksModule,
+    ProductsModule,
     CategoriesModule,
     OrdersModule,
     NotificationsModule,

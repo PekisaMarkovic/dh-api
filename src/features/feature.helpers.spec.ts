@@ -4,13 +4,13 @@ import { resolveFeatures } from './feature.helpers';
 describe('resolveFeatures', () => {
   it('should bring along everything a feature requires', () => {
     expect(resolveFeatures([FeatureEnum.PACKAGING]).sort()).toEqual(
-      ['categories', 'drinks', 'packaging', 'proformas', 'warehouses'].sort(),
+      ['categories', 'products', 'packaging', 'proformas', 'warehouses'].sort(),
     );
   });
 
   it('should give a company with a website no proformas and no orders', () => {
     expect(resolveFeatures([FeatureEnum.WEBSITE]).sort()).toEqual(
-      ['categories', 'drinks', 'warehouses', 'website'].sort(),
+      ['categories', 'products', 'warehouses', 'website'].sort(),
     );
   });
 

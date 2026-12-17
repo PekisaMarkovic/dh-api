@@ -4,7 +4,7 @@ import { Cron } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Company } from '@/companies/entities/company.entity';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { MailerService } from '@/mailer/services/mailer.service';
 import { StockDigestItem } from '@/mailer/dto';
@@ -30,8 +30,8 @@ export class StockAlertsService {
   private readonly logger = new Logger(StockAlertsService.name);
 
   constructor(
-    @InjectRepository(Drink)
-    private readonly drinkRepository: Repository<Drink>,
+    @InjectRepository(Product)
+    private readonly productRepository: Repository<Product>,
     @InjectRepository(Company)
     private readonly companyRepository: Repository<Company>,
     private readonly companiesService: CompaniesService,
@@ -72,7 +72,9 @@ export class StockAlertsService {
       try {
         const { companyId } = company;
 
-        if (!(await this.featuresService.has(companyId, FeatureEnum.DRINKS))) {
+        if (
+          !(await this.featuresService.has(companyId, FeatureEnum.PRODUCTS))
+        ) {
           continue;
         }
 
@@ -97,7 +99,7 @@ export class StockAlertsService {
       return { critical: 0, warning: 0, recipients: 0 };
     }
 
-    // the same overview in the bell of the dashboard, with the emptiest drinks by name
+    // the same overview in the bell of the dashboard, with the emptiest products by name
     await this.notificationsService.notifyCompany({
       companyId,
       type: NotificationType.STOCK_LOW,
@@ -133,11 +135,11 @@ export class StockAlertsService {
   }
 
   /**
-   * The drinks of the company that are low right now, the emptiest first:
+   * The products of the company that are low right now, the emptiest first:
    * critical (has to be bought again, red) and warning (orange)
    */
   async findLowStock(companyId: number) {
-    const drinks = await this.drinkRepository.find({
+    const products = await this.productRepository.find({
       where: { companyId },
       relations: ['warehouse'],
       order: { name: 'ASC' },
@@ -146,18 +148,20 @@ export class StockAlertsService {
     const critical: StockDigestItem[] = [];
     const warning: StockDigestItem[] = [];
 
-    for (const drink of drinks) {
-      const level = getStockLevel(drink);
+    for (const product of products) {
+      const level = getStockLevel(product);
 
       if (level === 'ok') continue;
 
       const item: StockDigestItem = {
-        name: drink.name,
-        code: drink.code ?? '',
-        warehouseName: drink.warehouse?.name ?? '',
-        quantity: drink.quantity,
+        name: product.name,
+        code: product.code ?? '',
+        warehouseName: product.warehouse?.name ?? '',
+        quantity: product.quantity,
         threshold:
-          level === 'critical' ? drink.criticalQuantity : drink.warningQuantity,
+          level === 'critical'
+            ? product.criticalQuantity
+            : product.warningQuantity,
       };
 
       (level === 'critical' ? critical : warning).push(item);

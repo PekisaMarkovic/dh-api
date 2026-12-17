@@ -8,7 +8,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { paginate } from 'nestjs-typeorm-paginate';
 import { Client } from '@/clients/entities/client.entity';
 import { CompaniesService } from '@/companies/services/companies.service';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { FeaturesService } from '@/features/services/features.service';
 import { MailerService } from '@/mailer/services/mailer.service';
 import { NotificationType } from '@/notifications/entities/notification.entity';
@@ -32,7 +32,7 @@ describe('OrdersService', () => {
     save: jest.Mock;
     findOne: jest.Mock;
   };
-  let drinkRepository: { find: jest.Mock };
+  let productRepository: { find: jest.Mock };
   let clientRepository: { findOne: jest.Mock };
   let companiesService: { findUsers: jest.Mock; assertCanAccess: jest.Mock };
   let mailerService: {
@@ -57,16 +57,16 @@ describe('OrdersService', () => {
     address: 'Bulevar kralja Aleksandra 73, Beograd',
     pickupDate: pickupDateRange().first,
     items: [
-      { drinkId: 1, quantity: 2 },
-      { drinkId: 2, quantity: 1 },
+      { productId: 1, quantity: 2 },
+      { productId: 2, quantity: 1 },
     ],
     ...overrides,
   });
 
-  const drinks = [
-    { drinkId: 1, code: '1', name: 'HEINEKEN 0.25L', price: 150.5 },
-    { drinkId: 2, code: '2', name: 'COCA COLA 1L', price: 99.999 },
-  ] as Drink[];
+  const products = [
+    { productId: 1, code: '1', name: 'HEINEKEN 0.25L', price: 150.5 },
+    { productId: 2, code: '2', name: 'COCA COLA 1L', price: 99.999 },
+  ] as Product[];
 
   beforeEach(async () => {
     featuresService = { has: jest.fn().mockResolvedValue(true) };
@@ -77,7 +77,7 @@ describe('OrdersService', () => {
       ),
       findOne: jest.fn(),
     };
-    drinkRepository = { find: jest.fn().mockResolvedValue(drinks) };
+    productRepository = { find: jest.fn().mockResolvedValue(products) };
     clientRepository = { findOne: jest.fn() };
     companiesService = {
       findUsers: jest.fn().mockResolvedValue([
@@ -100,7 +100,7 @@ describe('OrdersService', () => {
         { provide: FeaturesService, useValue: featuresService },
         OrdersService,
         { provide: getRepositoryToken(Order), useValue: orderRepository },
-        { provide: getRepositoryToken(Drink), useValue: drinkRepository },
+        { provide: getRepositoryToken(Product), useValue: productRepository },
         { provide: getRepositoryToken(Client), useValue: clientRepository },
         { provide: CompaniesService, useValue: companiesService },
         { provide: MailerService, useValue: mailerService },
@@ -134,14 +134,14 @@ describe('OrdersService', () => {
       );
       expect(saved.items).toEqual([
         {
-          drinkId: 1,
+          productId: 1,
           code: '1',
           name: 'HEINEKEN 0.25L',
           unitPrice: 150.5,
           quantity: 2,
         },
         {
-          drinkId: 2,
+          productId: 2,
           code: '2',
           name: 'COCA COLA 1L',
           unitPrice: 99.999,
@@ -150,10 +150,10 @@ describe('OrdersService', () => {
       ]);
     });
 
-    it('should look for the drinks only in the company of the site', async () => {
+    it('should look for the products only in the company of the site', async () => {
       await service.create(client, dto());
 
-      expect(drinkRepository.find.mock.calls[0][0].where.companyId).toBe(4);
+      expect(productRepository.find.mock.calls[0][0].where.companyId).toBe(4);
     });
 
     it('should refuse an order when the site does not allow ordering', async () => {
@@ -174,8 +174,8 @@ describe('OrdersService', () => {
       expect(orderRepository.save).not.toHaveBeenCalled();
     });
 
-    it('should refuse a drink that is not on the menu of the company', async () => {
-      drinkRepository.find.mockResolvedValue([drinks[0]]);
+    it('should refuse a product that is not on the menu of the company', async () => {
+      productRepository.find.mockResolvedValue([products[0]]);
 
       await expect(service.create(client, dto())).rejects.toThrow(
         BadRequestException,

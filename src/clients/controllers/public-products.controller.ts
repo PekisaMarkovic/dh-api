@@ -4,11 +4,11 @@ import { Public } from '@/auth/decorators';
 import { CurrentClient } from '@/clients/decorators/current-client.decorator';
 import { Client } from '@/clients/entities/client.entity';
 import { ClientAccessGuard } from '@/clients/guards/client-access.guard';
-import { PublicDrinksQueryDto } from '@/clients/dto/public-drinks-query.dto';
-import { PublicDrinksService } from '@/clients/services/public-drinks.service';
+import { PublicProductsQueryDto } from '@/clients/dto/public-products-query.dto';
+import { PublicProductsService } from '@/clients/services/public-products.service';
 
 /** Routes for the white label sites, no login: the site is known by the GUID of its client */
-@Controller('public/drinks')
+@Controller('public/products')
 @ApiTags('Public')
 @ApiHeader({
   name: 'X-Access-Key',
@@ -17,27 +17,27 @@ import { PublicDrinksService } from '@/clients/services/public-drinks.service';
 })
 @Public()
 @UseGuards(ClientAccessGuard)
-export class PublicDrinksController {
-  constructor(private readonly publicDrinksService: PublicDrinksService) {}
+export class PublicProductsController {
+  constructor(private readonly publicProductsService: PublicProductsService) {}
 
   @Get()
   @ApiOperation({
     summary:
-      'A page of the drinks of the company of the client, sorted by name (the menu of the site)',
+      'A page of the products of the company of the client, sorted by name (the menu of the site)',
   })
   findAll(
     @CurrentClient() client: Client,
-    @Query() query: PublicDrinksQueryDto,
+    @Query() query: PublicProductsQueryDto,
   ) {
-    return this.publicDrinksService.findAll(client, query);
+    return this.publicProductsService.findAll(client, query);
   }
 
   @Get('categories')
   @ApiOperation({
     summary:
-      'The categories of the company of the client that have drinks, sorted by name, with slug and drinksCount (the filter of the menu)',
+      'The categories of the company of the client that have products, sorted by name, with slug and productsCount (the filter of the menu)',
   })
   categories(@CurrentClient() client: Client) {
-    return this.publicDrinksService.categories(client);
+    return this.publicProductsService.categories(client);
   }
 }

@@ -9,7 +9,7 @@ import {
 } from 'class-validator';
 
 export class ParsePurchaseDto {
-  @ApiProperty({ description: 'The warehouse the drinks are added to' })
+  @ApiProperty({ description: 'The warehouse the products are added to' })
   @Type(() => Number)
   @IsInt()
   warehouseId: number;
@@ -24,7 +24,7 @@ export class PurchaseItemDto {
 
   @ApiProperty()
   @IsInt()
-  drinkId: number;
+  productId: number;
 
   @ApiProperty({ description: 'How many units are added to the stock' })
   @IsInt()

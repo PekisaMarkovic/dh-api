@@ -17,7 +17,7 @@ import {
 } from 'typeorm';
 import { Proforma } from '@/proformas/entities/proforma.entity';
 import { ProformaItem } from '@/proformas/entities/proforma-item.entity';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { User } from '@/users/entities/user.entity';
 import { WarehousesService } from '@/warehouses/services/warehouses.service';
 import { CustomersService } from '@/customers/services/customers.service';
@@ -57,7 +57,7 @@ export class ProformasService {
   ) {}
 
   /**
-   * Create a proforma from drinks of ONE warehouse.
+   * Create a proforma from products of ONE warehouse.
    * The quantity is taken off the stock, the stock can go below zero (it is shown in red).
    */
   async create(dto: CreateProformaDto, user: User) {
@@ -72,32 +72,35 @@ export class ProformasService {
       ? await this.customersService.findOne(dto.customerId, user)
       : null;
 
-    const drinkIds = dto.items.map((item) => item.drinkId);
+    const productIds = dto.items.map((item) => item.productId);
 
-    if (new Set(drinkIds).size !== drinkIds.length) {
-      throw new BadRequestException('Each drink can be added only once');
+    if (new Set(productIds).size !== productIds.length) {
+      throw new BadRequestException('Each product can be added only once');
     }
 
     const { saved, stockChanges } =
       await this.proformaRepository.manager.transaction(async (manager) => {
-        // lock the drinks, so two proformas at the same time can not sell the same stock
-        const drinks = await manager.find(Drink, {
-          where: { drinkId: In(drinkIds), warehouseId: warehouse.warehouseId },
-          order: { drinkId: 'ASC' },
+        // lock the products, so two proformas at the same time can not sell the same stock
+        const products = await manager.find(Product, {
+          where: {
+            productId: In(productIds),
+            warehouseId: warehouse.warehouseId,
+          },
+          order: { productId: 'ASC' },
           // the image is a LEFT JOIN, Postgres can not lock the nullable side of it
           loadEagerRelations: false,
           lock: { mode: 'pessimistic_write' },
         });
-        const drinkById = new Map(
-          drinks.map((drink) => [drink.drinkId, drink]),
+        const productById = new Map(
+          products.map((product) => [product.productId, product]),
         );
 
-        const { items, totalCents } = this.buildItems(dto.items, drinkById);
+        const { items, totalCents } = this.buildItems(dto.items, productById);
 
         for (const line of dto.items) {
           await manager.decrement(
-            Drink,
-            { drinkId: line.drinkId },
+            Product,
+            { productId: line.productId },
             'quantity',
             line.quantity,
           );
@@ -116,9 +119,9 @@ export class ProformasService {
           }),
         );
         const stockChanges = dto.items.map((line) => {
-          const drink = drinkById.get(line.drinkId)!;
+          const product = productById.get(line.productId)!;
 
-          return { drink, quantityAfter: drink.quantity - line.quantity };
+          return { product, quantityAfter: product.quantity - line.quantity };
         });
 
         return { saved, stockChanges };
@@ -134,26 +137,26 @@ export class ProformasService {
   }
 
   /**
-   * The lines of a proforma, name and code are copied from the drink and the price
-   * can be changed for this proforma only (the drink itself keeps its price).
-   * @throws BadRequestException if a drink is not in the warehouse
+   * The lines of a proforma, name and code are copied from the product and the price
+   * can be changed for this proforma only (the product itself keeps its price).
+   * @throws BadRequestException if a product is not in the warehouse
    */
   private buildItems(
     lines: CreateProformaItemDto[],
-    drinkById: Map<number, Drink>,
+    productById: Map<number, Product>,
     soldPackaging = new Map<number | null, boolean>(),
   ) {
     let totalCents = 0;
     const items = lines.map((line) => {
-      const drink = drinkById.get(line.drinkId);
+      const product = productById.get(line.productId);
 
-      if (!drink) {
+      if (!product) {
         throw new BadRequestException(
-          `Drink ${line.drinkId} is not in this warehouse`,
+          `Product ${line.productId} is not in this warehouse`,
         );
       }
 
-      const unitPrice = line.unitPrice ?? drink.price;
+      const unitPrice = line.unitPrice ?? product.price;
       const discountPercent = line.discountPercent ?? 0;
       const lineCents = lineTotalCents(
         unitPrice,
@@ -163,13 +166,14 @@ export class ProformasService {
       totalCents += lineCents;
 
       return Object.assign(new ProformaItem(), {
-        drinkId: drink.drinkId,
-        code: drink.code,
-        name: drink.name,
+        productId: product.productId,
+        code: product.code,
+        name: product.name,
         unitPrice,
         quantity: line.quantity,
         discountPercent,
-        hasPackaging: soldPackaging.get(drink.drinkId) ?? drink.hasPackaging,
+        hasPackaging:
+          soldPackaging.get(product.productId) ?? product.hasPackaging,
         lineTotal: fromCents(lineCents),
       });
     });
@@ -182,10 +186,10 @@ export class ProformasService {
    * The stock is corrected by the difference to the old items, in one transaction.
    */
   async update(proformaId: number, dto: UpdateProformaDto, user: User) {
-    const drinkIds = dto.items.map((item) => item.drinkId);
+    const productIds = dto.items.map((item) => item.productId);
 
-    if (new Set(drinkIds).size !== drinkIds.length) {
-      throw new BadRequestException('Each drink can be added only once');
+    if (new Set(productIds).size !== productIds.length) {
+      throw new BadRequestException('Each product can be added only once');
     }
 
     // 404 / 403 if the customer is missing or belongs to another company
@@ -215,60 +219,63 @@ export class ProformasService {
           where: { proformaId },
         });
 
-        // lock the old and the new drinks, in the same order as create() does
+        // lock the old and the new products, in the same order as create() does
         const lockIds = [
           ...new Set([
-            ...drinkIds,
+            ...productIds,
             ...oldItems.flatMap((item) =>
-              item.drinkId === null ? [] : [item.drinkId],
+              item.productId === null ? [] : [item.productId],
             ),
           ]),
         ];
-        const drinks = await manager.find(Drink, {
-          where: { drinkId: In(lockIds), warehouseId: proforma.warehouseId },
-          order: { drinkId: 'ASC' },
+        const products = await manager.find(Product, {
+          where: { productId: In(lockIds), warehouseId: proforma.warehouseId },
+          order: { productId: 'ASC' },
           loadEagerRelations: false,
           lock: { mode: 'pessimistic_write' },
         });
-        const drinkById = new Map(
-          drinks.map((drink) => [drink.drinkId, drink]),
+        const productById = new Map(
+          products.map((product) => [product.productId, product]),
         );
 
         // a line that stays keeps the packaging it was sold with
         const { items, totalCents } = this.buildItems(
           dto.items,
-          drinkById,
-          new Map(oldItems.map((item) => [item.drinkId, item.hasPackaging])),
+          productById,
+          new Map(oldItems.map((item) => [item.productId, item.hasPackaging])),
         );
 
-        // stock change per drink: what was sold before minus what is sold now
+        // stock change per product: what was sold before minus what is sold now
         const delta = new Map<number, number>();
 
         for (const item of oldItems) {
-          if (item.drinkId === null) continue;
+          if (item.productId === null) continue;
           delta.set(
-            item.drinkId,
-            (delta.get(item.drinkId) ?? 0) + item.quantity,
+            item.productId,
+            (delta.get(item.productId) ?? 0) + item.quantity,
           );
         }
 
         for (const line of dto.items) {
           delta.set(
-            line.drinkId,
-            (delta.get(line.drinkId) ?? 0) - line.quantity,
+            line.productId,
+            (delta.get(line.productId) ?? 0) - line.quantity,
           );
         }
 
-        const stockChanges: { drink: Drink; quantityAfter: number }[] = [];
+        const stockChanges: { product: Product; quantityAfter: number }[] = [];
 
-        for (const [drinkId, change] of delta) {
-          const drink = drinkById.get(drinkId);
+        for (const [productId, change] of delta) {
+          const product = productById.get(productId);
 
-          // a drink that was deleted in the meantime has nothing to correct
-          if (change === 0 || !drink) continue;
+          // a product that was deleted in the meantime has nothing to correct
+          if (change === 0 || !product) continue;
 
-          await manager.increment(Drink, { drinkId }, 'quantity', change);
-          stockChanges.push({ drink, quantityAfter: drink.quantity + change });
+          await manager.increment(Product, { productId }, 'quantity', change);
+          stockChanges.push({
+            product,
+            quantityAfter: product.quantity + change,
+          });
         }
 
         await manager.delete(ProformaItem, { proformaId });
@@ -371,8 +378,8 @@ export class ProformasService {
   }
 
   /**
-   * Puts the drinks of a proforma back on the stock, e.g. when it was made by mistake.
-   * Can be done only once. Drinks that were deleted in the meantime are skipped.
+   * Puts the products of a proforma back on the stock, e.g. when it was made by mistake.
+   * Can be done only once. Products that were deleted in the meantime are skipped.
    */
   async returnToStock(proformaId: number, user: User) {
     await this.proformaRepository.manager.transaction(async (manager) => {
@@ -381,11 +388,11 @@ export class ProformasService {
       const items = await manager.find(ProformaItem, { where: { proformaId } });
 
       for (const item of items) {
-        if (item.drinkId === null) continue;
+        if (item.productId === null) continue;
 
         await manager.increment(
-          Drink,
-          { drinkId: item.drinkId },
+          Product,
+          { productId: item.productId },
           'quantity',
           item.quantity,
         );
@@ -406,7 +413,7 @@ export class ProformasService {
   }
 
   /**
-   * Marks an active proforma as paid, the drinks stay off the stock.
+   * Marks an active proforma as paid, the products stay off the stock.
    */
   async markPaid(proformaId: number, user: User) {
     await this.proformaRepository.manager.transaction(async (manager) => {

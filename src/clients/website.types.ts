@@ -10,7 +10,7 @@ export enum SectionType {
   CONTACT = 'contact',
   /** questions and answers, e.g. about delivery or payment */
   FAQ = 'faq',
-  /** picked categories of drinks, each leads to its page of the menu (/karta-pica/<slug>) */
+  /** picked categories of products, each leads to its page of the menu (/karta-pica/<slug>) */
   CATEGORIES = 'categories',
 }
 
@@ -27,8 +27,8 @@ export interface HeroContent {
 export interface FeaturedContent {
   title: string;
   buttonText: string;
-  /** the picked drinks, in this order. Empty = the first drinks of the menu */
-  drinkIds: number[];
+  /** the picked products, in this order. Empty = the first products of the menu */
+  productIds: number[];
 }
 
 export interface StoryContent {

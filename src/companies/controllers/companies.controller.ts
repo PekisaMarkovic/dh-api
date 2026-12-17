@@ -82,7 +82,7 @@ export class CompaniesController {
   @Delete(':companyId')
   @Roles(ClientRoleEnums.SUPER_ADMIN)
   @ApiOperation({
-    summary: 'Soft delete a company with its warehouses and drinks',
+    summary: 'Soft delete a company with its warehouses and products',
   })
   remove(@Param('companyId', ParseIntPipe) companyId: number) {
     return this.companiesService.remove(companyId);

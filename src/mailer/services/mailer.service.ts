@@ -16,7 +16,7 @@ import {
 } from '@/mailer/dto';
 import { BrevoService } from '@/mailer/services/brevo.service';
 
-// the names of drinks and warehouses are typed by people, so they can not go into the html as they are
+// the names of products and warehouses are typed by people, so they can not go into the html as they are
 const escapeHtml = (value: string) =>
   value
     .replace(/&/g, '&amp;')
@@ -120,7 +120,7 @@ export class MailerService {
     );
     const isAllGood = !critical.length && !warning.length;
     const common = {
-      link: `${getDashboardUrl(this.configService)}/drinks`,
+      link: `${getDashboardUrl(this.configService)}/products`,
       current_year: `${new Date().getFullYear()}`,
     };
 
@@ -144,13 +144,13 @@ export class MailerService {
             critical_section: this.stockSection(
               texts.criticalTitle,
               '#E11D2E',
-              [texts.drink, texts.stock, texts.criticalLimit],
+              [texts.product, texts.stock, texts.criticalLimit],
               critical,
             ),
             warning_section: this.stockSection(
               texts.warningTitle,
               '#F28500',
-              [texts.drink, texts.stock, texts.warningLimit],
+              [texts.product, texts.stock, texts.warningLimit],
               warning,
             ),
             button: texts.button,
@@ -333,7 +333,7 @@ export class MailerService {
       </tr>`;
   }
 
-  /** The drinks of an order with their amounts and the total */
+  /** The products of an order with their amounts and the total */
   private orderItemsSection(dto: Pick<OrderMailDto, 'items' | 'total'>) {
     const cell = 'padding: 8px 10px; border-bottom: 1px solid #e2e4e9;';
     const head = 'padding: 8px 10px; color: #64748b; font-size: 12px;';
@@ -354,7 +354,7 @@ export class MailerService {
         <td style="padding: 16px 32px 0">
           <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border: 1px solid #e2e4e9; border-radius: 6px; font-family: Helvetica, Arial, sans-serif; font-size: 14px; color: #334155">
             <tr style="background-color: #f6f8fa">
-              <td style="${head}">${ORDER_TEXTS.drink}</td>
+              <td style="${head}">${ORDER_TEXTS.product}</td>
               <td style="${head} text-align: right">${ORDER_TEXTS.quantity}</td>
               <td style="${head} text-align: right">${ORDER_TEXTS.price}</td>
               <td style="${head} text-align: right">${ORDER_TEXTS.amount}</td>

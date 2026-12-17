@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { FeaturesService } from '@/features/services/features.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import {
   Notification,
   NotificationType,
@@ -66,21 +66,21 @@ describe('NotificationsService', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('should report only the drinks that got worse', async () => {
-    const drink = (drinkId: number, quantity: number) =>
+  it('should report only the products that got worse', async () => {
+    const product = (productId: number, quantity: number) =>
       ({
-        drinkId,
-        name: `D${drinkId}`,
+        productId,
+        name: `D${productId}`,
         quantity,
         warningQuantity: 10,
         criticalQuantity: 5,
-      }) as Drink;
+      }) as Product;
 
     await service.notifyStockDrops(4, [
-      { drink: drink(1, 12), quantityAfter: 8 }, // ok -> warning
-      { drink: drink(2, 8), quantityAfter: 3 }, // warning -> critical
-      { drink: drink(3, 8), quantityAfter: 7 }, // stays warning
-      { drink: drink(4, 3), quantityAfter: 20 }, // better
+      { product: product(1, 12), quantityAfter: 8 }, // ok -> warning
+      { product: product(2, 8), quantityAfter: 3 }, // warning -> critical
+      { product: product(3, 8), quantityAfter: 7 }, // stays warning
+      { product: product(4, 3), quantityAfter: 20 }, // better
     ]);
 
     const rows = notificationRepository.save.mock.calls.map(

@@ -8,7 +8,7 @@ import { RequireFeature } from '@/features/decorators/require-feature.decorator'
 import { FeatureEnum } from '@/features/feature.enum';
 
 @Controller('stock-alerts')
-@RequireFeature(FeatureEnum.DRINKS)
+@RequireFeature(FeatureEnum.PRODUCTS)
 @ApiTags('Stock alerts')
 @ApiBearerAuth('access-token')
 export class StockAlertsController {

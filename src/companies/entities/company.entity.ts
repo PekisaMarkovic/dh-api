@@ -2,7 +2,7 @@ import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { AuditEntity } from '@/common/entities/audit.entity';
 import { Client } from '@/clients/entities/client.entity';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { User } from '@/users/entities/user.entity';
 import { Warehouse } from '@/warehouses/entities/warehouse.entity';
 
@@ -66,10 +66,10 @@ export class Company extends AuditEntity {
   @OneToMany(() => Warehouse, (warehouse) => warehouse.company)
   warehouses: Warehouse[];
 
-  // every company creates its own drinks, a drink belongs to exactly one company
-  @ApiProperty({ type: () => [Drink] })
-  @OneToMany(() => Drink, (drink) => drink.company)
-  drinks: Drink[];
+  // every company creates its own products, a product belongs to exactly one company
+  @ApiProperty({ type: () => [Product] })
+  @OneToMany(() => Product, (product) => product.company)
+  products: Product[];
 
   // the white label client sides (sites) of the company
   @OneToMany(() => Client, (client) => client.company)

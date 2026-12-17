@@ -10,8 +10,8 @@ import { moneyTransformer } from '@/common/helpers/money.helpers';
 import { Proforma } from '@/proformas/entities/proforma.entity';
 
 /**
- * One line of a proforma. Name and price are copied from the drink (the price can be
- * changed for this proforma only), so the proforma does not change when the drink is edited later.
+ * One line of a proforma. Name and price are copied from the product (the price can be
+ * changed for this proforma only), so the proforma does not change when the product is edited later.
  */
 @Entity({ name: 'proforma_items' })
 export class ProformaItem {
@@ -31,10 +31,10 @@ export class ProformaItem {
   proforma: Proforma;
 
   @ApiProperty({ nullable: true })
-  @Column({ name: 'drink_id', nullable: true })
-  drinkId: number | null;
+  @Column({ name: 'product_id', nullable: true })
+  productId: number | null;
 
-  @ApiProperty({ nullable: true, description: 'Article code of the drink' })
+  @ApiProperty({ nullable: true, description: 'Article code of the product' })
   @Column({ length: 50, nullable: true })
   code: string | null;
 
@@ -68,7 +68,7 @@ export class ProformaItem {
   discountPercent: number;
 
   @ApiProperty({
-    description: 'The drink had returnable packaging when it was sold',
+    description: 'The product had returnable packaging when it was sold',
   })
   @Column({ name: 'has_packaging', default: false })
   hasPackaging: boolean;

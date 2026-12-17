@@ -13,7 +13,7 @@ import { Client } from '@/clients/entities/client.entity';
 import { SectionContent, SectionType } from '@/clients/website.types';
 import { Image } from '@/storage/entities/image.entity';
 
-/** A part of a page of a site (hero, recommended drinks, story, info). The same section can be on more pages */
+/** A part of a page of a site (hero, recommended products, story, info). The same section can be on more pages */
 @Entity({ name: 'sections' })
 export class Section {
   @ApiProperty()

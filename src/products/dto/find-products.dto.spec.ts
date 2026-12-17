@@ -1,10 +1,10 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { FindDrinksDto } from '@/drinks/dto/find-drinks.dto';
+import { FindProductsDto } from '@/products/dto/find-products.dto';
 
-describe('FindDrinksDto', () => {
+describe('FindProductsDto', () => {
   const parse = async (query: Record<string, string>) => {
-    const dto = plainToInstance(FindDrinksDto, query);
+    const dto = plainToInstance(FindProductsDto, query);
 
     return { dto, errors: await validate(dto) };
   };

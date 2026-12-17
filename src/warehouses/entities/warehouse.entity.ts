@@ -9,7 +9,7 @@ import {
 import { ApiProperty } from '@nestjs/swagger';
 import { AuditEntity } from '@/common/entities/audit.entity';
 import { Company } from '@/companies/entities/company.entity';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 
 @Entity({ name: 'warehouses' })
 export class Warehouse extends AuditEntity {
@@ -39,7 +39,7 @@ export class Warehouse extends AuditEntity {
   @JoinColumn({ name: 'company_id' })
   company: Company;
 
-  @ApiProperty({ type: () => [Drink] })
-  @OneToMany(() => Drink, (drink) => drink.warehouse)
-  drinks: Drink[];
+  @ApiProperty({ type: () => [Product] })
+  @OneToMany(() => Product, (product) => product.warehouse)
+  products: Product[];
 }

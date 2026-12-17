@@ -4,17 +4,17 @@ import { Client } from '@/clients/entities/client.entity';
 import { Page } from '@/clients/entities/page.entity';
 import { FeaturesService } from '@/features/services/features.service';
 import { PublicSiteService } from '@/clients/services/public-site.service';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 
 describe('PublicSiteService', () => {
   let clientRepository: { findOneOrFail: jest.Mock };
-  let drinkRepository: { find: jest.Mock };
+  let productRepository: { find: jest.Mock };
   let pageRepository: { find: jest.Mock };
   let service: PublicSiteService;
   const categoriesService = {
-    findWithDrinks: jest.fn().mockResolvedValue([
-      { categoryId: 1, name: 'Vino', slug: 'vino', drinksCount: 3 },
-      { categoryId: 2, name: 'Rakija', slug: 'rakija', drinksCount: 5 },
+    findWithProducts: jest.fn().mockResolvedValue([
+      { categoryId: 1, name: 'Vino', slug: 'vino', productsCount: 3 },
+      { categoryId: 2, name: 'Rakija', slug: 'rakija', productsCount: 5 },
     ]),
   };
 
@@ -67,20 +67,20 @@ describe('PublicSiteService', () => {
       pageSections: sections,
     }) as unknown as Page;
 
-  const drink = (drinkId: number) =>
+  const product = (productId: number) =>
     ({
-      drinkId,
-      name: `D${drinkId}`,
+      productId,
+      name: `D${productId}`,
       price: 10,
       quantity: 1,
       image: null,
-    }) as unknown as Drink;
+    }) as unknown as Product;
 
-  const featuredPage = (drinkIds?: number[]) =>
+  const featuredPage = (productIds?: number[]) =>
     home([
       {
         isVisible: true,
-        section: section(3, 'featured', drinkIds ? { drinkIds } : {}),
+        section: section(3, 'featured', productIds ? { productIds } : {}),
       },
     ]);
 
@@ -88,8 +88,8 @@ describe('PublicSiteService', () => {
 
   beforeEach(() => {
     clientRepository = { findOneOrFail: jest.fn().mockResolvedValue(full()) };
-    drinkRepository = {
-      find: jest.fn().mockResolvedValue([drink(1), drink(2)]),
+    productRepository = {
+      find: jest.fn().mockResolvedValue([product(1), product(2)]),
     };
     pageRepository = {
       find: jest.fn().mockResolvedValue([
@@ -101,14 +101,14 @@ describe('PublicSiteService', () => {
     };
     service = new PublicSiteService(
       clientRepository as unknown as Repository<Client>,
-      drinkRepository as unknown as Repository<Drink>,
+      productRepository as unknown as Repository<Product>,
       pageRepository as unknown as Repository<Page>,
       categoriesService as unknown as CategoriesService,
       featuresService as unknown as FeaturesService,
     );
   });
 
-  it('should return the picked categories in their order, one that is gone or has no drinks is skipped', async () => {
+  it('should return the picked categories in their order, one that is gone or has no products is skipped', async () => {
     pageRepository.find.mockResolvedValue([
       home([
         {
@@ -190,7 +190,7 @@ describe('PublicSiteService', () => {
         image: null,
         faq: [],
         categories: [],
-        drinks: [],
+        products: [],
       },
     ]);
   });
@@ -221,22 +221,22 @@ describe('PublicSiteService', () => {
     expect(site.isOrderingAllowed).toBe(true);
   });
 
-  it('should show the picked drinks in the picked order and skip a missing one', async () => {
+  it('should show the picked products in the picked order and skip a missing one', async () => {
     pageRepository.find.mockResolvedValue([featuredPage([2, 1, 99])]);
 
     const site = await service.find({ clientId: 'abc' } as Client);
 
-    expect(site.pages[0].sections[0].drinks.map((d) => d.drinkId)).toEqual([
+    expect(site.pages[0].sections[0].products.map((d) => d.productId)).toEqual([
       2, 1,
     ]);
   });
 
-  it('should show the first drinks of the menu when none were picked', async () => {
+  it('should show the first products of the menu when none were picked', async () => {
     pageRepository.find.mockResolvedValue([featuredPage()]);
 
     await service.find({ clientId: 'abc' } as Client);
 
-    expect(drinkRepository.find).toHaveBeenCalledWith(
+    expect(productRepository.find).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { companyId: 4, isHiddenOnWeb: false },
         take: 6,
@@ -244,13 +244,17 @@ describe('PublicSiteService', () => {
     );
   });
 
-  it('should show an even number of drinks when a picked one was deleted', async () => {
+  it('should show an even number of products when a picked one was deleted', async () => {
     pageRepository.find.mockResolvedValue([featuredPage([2, 1, 3, 99])]);
-    drinkRepository.find.mockResolvedValue([drink(1), drink(2), drink(3)]);
+    productRepository.find.mockResolvedValue([
+      product(1),
+      product(2),
+      product(3),
+    ]);
 
     const site = await service.find({ clientId: 'abc' } as Client);
 
-    expect(site.pages[0].sections[0].drinks.map((d) => d.drinkId)).toEqual([
+    expect(site.pages[0].sections[0].products.map((d) => d.productId)).toEqual([
       2, 1,
     ]);
   });

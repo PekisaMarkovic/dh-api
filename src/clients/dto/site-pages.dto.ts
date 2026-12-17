@@ -22,7 +22,7 @@ import { RICH_TEXT_MAX } from '@/clients/rich-text';
 import { ClientStatus } from '@/clients/client-status.enum';
 import {
   MAX_FAQ_ITEMS,
-  MAX_FEATURED_DRINKS,
+  MAX_FEATURED_PRODUCTS,
   MAX_MENU_PAGES,
   MAX_PICKED_CATEGORIES,
   SLUG_PATTERN,
@@ -177,14 +177,14 @@ export class UpdateSectionDto {
 
   @ApiPropertyOptional({
     type: [Number],
-    description: `Only the recommended drinks: an even number (2, 4, ... at most ${MAX_FEATURED_DRINKS}), in the order they are shown`,
+    description: `Only the recommended products: an even number (2, 4, ... at most ${MAX_FEATURED_PRODUCTS}), in the order they are shown`,
   })
   @IsOptional()
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(MAX_FEATURED_DRINKS)
+  @ArrayMaxSize(MAX_FEATURED_PRODUCTS)
   @ArrayUnique()
   @IsInt({ each: true })
   @Min(1, { each: true })
-  drinkIds?: number[];
+  productIds?: number[];
 }

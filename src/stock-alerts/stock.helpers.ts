@@ -7,7 +7,7 @@ export type StockSnapshot = {
 };
 
 /**
- * How low the stock of a drink is. A level of 0 means that level is off.
+ * How low the stock of a product is. A level of 0 means that level is off.
  * - critical: below zero, or fell below the "has to be bought again" quantity
  * - warning: fell below the warning quantity
  */

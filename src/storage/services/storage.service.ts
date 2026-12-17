@@ -28,11 +28,14 @@ export class StorageService {
       : STORAGE_ROOT_LOCAL;
   }
 
-  /** `production/company-knez-bar-3/drinks/12` */
-  drinkFolder(company: { companyId: number; name: string }, drinkId: number) {
+  /** `production/company-knez-bar-3/products/12` */
+  productFolder(
+    company: { companyId: number; name: string },
+    productId: number,
+  ) {
     const name = slugify({ text: company.name, truncate: 50 }) || 'company';
 
-    return `${this.rootFolder}/company-${name}-${company.companyId}/drinks/${drinkId}`;
+    return `${this.rootFolder}/company-${name}-${company.companyId}/products/${productId}`;
   }
 
   /** `production/company-knez-bar-3/client/hero`, section: general (the logo), hero, story, promo */

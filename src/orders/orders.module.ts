@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Client } from '@/clients/entities/client.entity';
 import { CompaniesModule } from '@/companies/companies.module';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { MailerModule } from '@/mailer/mailer.module';
 import { NotificationsModule } from '@/notifications/notifications.module';
 import { OrdersController } from '@/orders/controllers/orders.controller';
@@ -12,7 +12,7 @@ import { OrdersService } from '@/orders/services/orders.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Order, OrderItem, Drink, Client]),
+    TypeOrmModule.forFeature([Order, OrderItem, Product, Client]),
     CompaniesModule,
     MailerModule,
     NotificationsModule,

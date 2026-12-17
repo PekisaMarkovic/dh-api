@@ -21,8 +21,8 @@ export class PackagingReturn {
   @Column({ name: 'proforma_id', type: 'int', nullable: true })
   proformaId: number | null;
 
-  @Column({ name: 'drink_id' })
-  drinkId: number;
+  @Column({ name: 'product_id' })
+  productId: number;
 
   @Column({ type: 'int' })
   quantity: number;

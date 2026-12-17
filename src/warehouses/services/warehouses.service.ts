@@ -7,7 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { User } from '@/users/entities/user.entity';
 import { Warehouse } from '@/warehouses/entities/warehouse.entity';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { CompaniesService } from '@/companies/services/companies.service';
 import {
   CreateWarehouseDto,
@@ -23,8 +23,8 @@ export class WarehousesService {
   ) {}
 
   /**
-   * Warehouses with the number of their drinks and the value of the stock (in cents),
-   * so the page does not need all the drinks to show them
+   * Warehouses with the number of their products and the value of the stock (in cents),
+   * so the page does not need all the products to show them
    */
   async findAll(user: User, requestedCompanyId?: number) {
     const companyId = requestedCompanyId ?? user.companyId;
@@ -43,21 +43,21 @@ export class WarehousesService {
     }
 
     const stats = await this.warehouseRepository.manager
-      .createQueryBuilder(Drink, 'drink')
-      .select('drink.warehouseId', 'warehouseId')
-      .addSelect('COUNT(*)', 'drinksCount')
+      .createQueryBuilder(Product, 'product')
+      .select('product.warehouseId', 'warehouseId')
+      .addSelect('COUNT(*)', 'productsCount')
       // every line is rounded to cents, the same as the dashboard did
       .addSelect(
-        'COALESCE(SUM(ROUND(drink.price * drink.quantity * 100)), 0)',
+        'COALESCE(SUM(ROUND(product.price * product.quantity * 100)), 0)',
         'totalValueCents',
       )
-      .where('drink.warehouseId IN (:...ids)', {
+      .where('product.warehouseId IN (:...ids)', {
         ids: warehouses.map((w) => w.warehouseId),
       })
-      .groupBy('drink.warehouseId')
+      .groupBy('product.warehouseId')
       .getRawMany<{
         warehouseId: number;
-        drinksCount: string;
+        productsCount: string;
         totalValueCents: string;
       }>();
 
@@ -65,7 +65,9 @@ export class WarehousesService {
 
     return warehouses.map((warehouse) => ({
       ...warehouse,
-      drinksCount: Number(byId.get(warehouse.warehouseId)?.drinksCount ?? 0),
+      productsCount: Number(
+        byId.get(warehouse.warehouseId)?.productsCount ?? 0,
+      ),
       totalValueCents: Number(
         byId.get(warehouse.warehouseId)?.totalValueCents ?? 0,
       ),
@@ -75,7 +77,7 @@ export class WarehousesService {
   async findOne(warehouseId: number, user?: User) {
     const warehouse = await this.warehouseRepository.findOne({
       where: { warehouseId },
-      relations: ['drinks'],
+      relations: ['products'],
     });
 
     if (!warehouse) {
@@ -116,7 +118,7 @@ export class WarehousesService {
     return this.warehouseRepository.manager.transaction(async (manager) => {
       const { isDefault, ...rest } = dto;
       Object.assign(warehouse, rest);
-      delete warehouse.drinks;
+      delete warehouse.products;
 
       // a company always keeps one default, so it is changed only by
       // making another warehouse the default one
@@ -137,18 +139,21 @@ export class WarehousesService {
 
   /**
    * Soft delete an empty warehouse
-   * @throws ConflictException if the warehouse still has drinks
+   * @throws ConflictException if the warehouse still has products
    */
   async remove(warehouseId: number, user: User) {
     const warehouse = await this.findOne(warehouseId, user);
 
-    const drinksCount = await this.warehouseRepository.manager.count(Drink, {
-      where: { warehouseId },
-    });
+    const productsCount = await this.warehouseRepository.manager.count(
+      Product,
+      {
+        where: { warehouseId },
+      },
+    );
 
-    if (drinksCount > 0) {
+    if (productsCount > 0) {
       throw new ConflictException(
-        'Warehouse is not empty, remove all its drinks first',
+        'Warehouse is not empty, remove all its products first',
       );
     }
 

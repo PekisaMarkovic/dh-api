@@ -1,10 +1,10 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { UpdateDrinkDto } from '@/drinks/dto/drink.dto';
+import { UpdateProductDto } from '@/products/dto/product.dto';
 
-describe('the description of a drink', () => {
+describe('the description of a product', () => {
   const dto = (description: unknown) =>
-    plainToInstance(UpdateDrinkDto, { description });
+    plainToInstance(UpdateProductDto, { description });
 
   it('should trim it and make an empty one null (it removes the description)', () => {
     expect(dto('  Lagano pivo ').description).toBe('Lagano pivo');

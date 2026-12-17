@@ -13,7 +13,7 @@ import { User } from '@/users/entities/user.entity';
 import { UsersService } from '@/users/services/users.service';
 import { ClientRoleEnums } from '@/auth/enums';
 import { Client } from '@/clients/entities/client.entity';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import {
   CreateCompanyDto,
   UpdateCompanyDto,
@@ -114,14 +114,14 @@ export class CompaniesService {
   }
 
   /**
-   * Soft delete the company together with its warehouses and their drinks
+   * Soft delete the company together with its warehouses and their products
    */
   async remove(companyId: number) {
     await this.findOne(companyId);
 
     await this.companyRepository.manager.transaction(async (manager) => {
       await manager.softDelete(Client, { companyId });
-      await manager.softDelete(Drink, { companyId });
+      await manager.softDelete(Product, { companyId });
       await manager.softDelete(Warehouse, { companyId });
 
       await manager.softDelete(Company, { companyId });

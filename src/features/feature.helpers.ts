@@ -4,12 +4,13 @@ import { FeatureEnum } from './feature.enum';
 export const FEATURE_REQUIRES: Record<FeatureEnum, FeatureEnum[]> = {
   [FeatureEnum.WAREHOUSES]: [],
   [FeatureEnum.CATEGORIES]: [],
-  [FeatureEnum.DRINKS]: [FeatureEnum.WAREHOUSES, FeatureEnum.CATEGORIES],
-  [FeatureEnum.PROFORMAS]: [FeatureEnum.DRINKS],
+  [FeatureEnum.PRODUCTS]: [FeatureEnum.WAREHOUSES, FeatureEnum.CATEGORIES],
+  [FeatureEnum.DRINKS]: [FeatureEnum.PRODUCTS],
+  [FeatureEnum.PROFORMAS]: [FeatureEnum.PRODUCTS],
   // what a customer owes is counted from the proformas
   [FeatureEnum.PACKAGING]: [FeatureEnum.PROFORMAS],
-  [FeatureEnum.PURCHASE_IMPORT]: [FeatureEnum.DRINKS],
-  [FeatureEnum.WEBSITE]: [FeatureEnum.DRINKS],
+  [FeatureEnum.PURCHASE_IMPORT]: [FeatureEnum.PRODUCTS],
+  [FeatureEnum.WEBSITE]: [FeatureEnum.PRODUCTS],
   [FeatureEnum.ORDERS]: [FeatureEnum.WEBSITE],
 };
 

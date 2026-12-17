@@ -58,7 +58,7 @@ const pt = (px: number) => px / SCALE;
 // thickness of the lines (points) and the extra weight of the letters (part of the font size)
 const LINE_WIDTH = 1.1;
 const BOX_LINE_WIDTH = 0.85;
-// a bit heavier than the original, the drinks in the table are lighter (ROW_TEXT_WEIGHT)
+// a bit heavier than the original, the products in the table are lighter (ROW_TEXT_WEIGHT)
 const TEXT_WEIGHT = 0.032;
 const ROW_TEXT_WEIGHT = 0;
 
@@ -154,7 +154,7 @@ export class PdfService {
    * the company used before (A4, portrait). What the system does not know yet comes from
    * PROFORMA_PDF_MOCK, every mocked value has a TODO there.
    *
-   * The prices of the drinks are prices WITH VAT, the VAT is calculated out of them.
+   * The prices of the products are prices WITH VAT, the VAT is calculated out of them.
    */
   renderProforma(data: ProformaPdfData): Promise<Buffer> {
     return new Promise((resolve, reject) => {
@@ -241,7 +241,7 @@ export class PdfService {
       };
 
       // ---- the amounts -------------------------------------------------------------
-      // the prices of the drinks are WITH VAT, the VAT is calculated out of them
+      // the prices of the products are WITH VAT, the VAT is calculated out of them
       const vatFactor = 1 + VAT_RATE_PERCENT / 100;
 
       const rows = data.items.map((item, index) => {

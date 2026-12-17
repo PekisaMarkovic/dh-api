@@ -14,7 +14,7 @@ import { NotificationType } from '@/notifications/entities/notification.entity';
 import { NotificationsService } from '@/notifications/services/notifications.service';
 import { AI_IMAGE_MAX_SIDE, AI_MODEL } from '@/ai/ai.constants';
 import { CompaniesService } from '@/companies/services/companies.service';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { PurchaseImport } from '@/purchase-import/entities/purchase-import.entity';
 import { PurchaseImportItem } from '@/purchase-import/entities/purchase-import-item.entity';
 import { PurchaseImportStatusEnums } from '@/purchase-import/enums/purchase-import-status.enum';
@@ -32,7 +32,7 @@ jest.mock('nestjs-typeorm-paginate', () => ({
 describe('PurchaseImportService', () => {
   const notificationsService = { notifyCompany: jest.fn() };
   let service: PurchaseImportService;
-  let drinkRepository: { find: jest.Mock };
+  let productRepository: { find: jest.Mock };
   let importRepository: {
     create: jest.Mock;
     save: jest.Mock;
@@ -67,13 +67,13 @@ describe('PurchaseImportService', () => {
     buffer: Buffer.from('%PDF'),
   } as Express.Multer.File;
 
-  const drinks = [
-    { drinkId: 128, name: 'FANTA 1.5L' },
-    { drinkId: 2, name: 'TUBORG 0.33L' },
+  const products = [
+    { productId: 128, name: 'FANTA 1.5L' },
+    { productId: 2, name: 'TUBORG 0.33L' },
   ];
 
   beforeEach(async () => {
-    drinkRepository = { find: jest.fn().mockResolvedValue(drinks) };
+    productRepository = { find: jest.fn().mockResolvedValue(products) };
     manager = { find: jest.fn(), increment: jest.fn(), update: jest.fn() };
     importRepository = {
       create: jest.fn((entity: Partial<PurchaseImport>) => entity),
@@ -123,7 +123,7 @@ describe('PurchaseImportService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PurchaseImportService,
-        { provide: getRepositoryToken(Drink), useValue: drinkRepository },
+        { provide: getRepositoryToken(Product), useValue: productRepository },
         {
           provide: getRepositoryToken(PurchaseImport),
           useValue: importRepository,
@@ -148,8 +148,8 @@ describe('PurchaseImportService', () => {
     const extraction = {
       title: 'PRIVATNA ZURKA Predracun 40/26',
       items: [
-        { name: 'FANTA 1.5L', quantity: 2, drinkId: null },
-        { name: 'HENNESSY VS 0.7L', quantity: 1, drinkId: null },
+        { name: 'FANTA 1.5L', quantity: 2, productId: null },
+        { name: 'HENNESSY VS 0.7L', quantity: 1, productId: null },
       ],
       raw: { buyerName: 'PRIVATNA ZURKA', items: [] },
     };
@@ -213,7 +213,7 @@ describe('PurchaseImportService', () => {
       );
     });
 
-    it('should save the lines, with the drink matched by the name, and mark the import as read', async () => {
+    it('should save the lines, with the product matched by the name, and mark the import as read', async () => {
       aiService.extractPurchaseItems.mockResolvedValue(extraction);
 
       const result = await service.parse(5, file, user);
@@ -222,13 +222,13 @@ describe('PurchaseImportService', () => {
         purchaseImportId: 10,
         nameOnDocument: 'FANTA 1.5L',
         quantity: 2,
-        suggestedDrinkId: 128,
+        suggestedProductId: 128,
       });
-      // no drink is similar enough to this name
+      // no product is similar enough to this name
       expect(itemRepository.create).toHaveBeenCalledWith(
         expect.objectContaining({
           nameOnDocument: 'HENNESSY VS 0.7L',
-          suggestedDrinkId: null,
+          suggestedProductId: null,
         }),
       );
       expect(importRepository.update).toHaveBeenCalledWith(
@@ -247,32 +247,35 @@ describe('PurchaseImportService', () => {
             purchaseImportItemId: 1,
             name: 'FANTA 1.5L',
             quantity: 2,
-            drinkId: 128,
+            productId: 128,
           },
           {
             purchaseImportItemId: 2,
             name: 'HENNESSY VS 0.7L',
             quantity: 1,
-            drinkId: null,
+            productId: null,
           },
         ],
-        drinks,
+        products,
       });
     });
 
-    it('should send the drinks of the warehouse to the AI and take its match first', async () => {
+    it('should send the products of the warehouse to the AI and take its match first', async () => {
       aiService.extractPurchaseItems.mockResolvedValue({
         ...extraction,
-        items: [{ name: 'TUB 0,33 LIM', quantity: 24, drinkId: 2 }],
+        items: [{ name: 'TUB 0,33 LIM', quantity: 24, productId: 2 }],
       });
 
       await service.parse(5, file, user);
 
-      expect(aiService.extractPurchaseItems).toHaveBeenCalledWith(file, drinks);
+      expect(aiService.extractPurchaseItems).toHaveBeenCalledWith(
+        file,
+        products,
+      );
       expect(itemRepository.create).toHaveBeenCalledWith(
         expect.objectContaining({
           nameOnDocument: 'TUB 0,33 LIM',
-          suggestedDrinkId: 2,
+          suggestedProductId: 2,
         }),
       );
     });
@@ -446,7 +449,7 @@ describe('PurchaseImportService', () => {
     };
     const extraction = {
       title: 'ZURKA',
-      items: [{ name: 'FANTA', quantity: 2, drinkId: 128 }],
+      items: [{ name: 'FANTA', quantity: 2, productId: 128 }],
       raw: {},
     };
 
@@ -531,14 +534,14 @@ describe('PurchaseImportService', () => {
     const dto = {
       purchaseImportId: 10,
       items: [
-        { purchaseImportItemId: 1, drinkId: 128, quantity: 2 },
-        { purchaseImportItemId: 2, drinkId: 2, quantity: 48 },
+        { purchaseImportItemId: 1, productId: 128, quantity: 2 },
+        { purchaseImportItemId: 2, productId: 2, quantity: 48 },
       ],
     };
     // the lines of the document that were not added yet
     const freeLines = [
-      { purchaseImportItemId: 1, appliedDrinkId: null },
-      { purchaseImportItemId: 2, appliedDrinkId: null },
+      { purchaseImportItemId: 1, appliedProductId: null },
+      { purchaseImportItemId: 2, appliedProductId: null },
     ];
 
     beforeEach(() => {
@@ -577,18 +580,18 @@ describe('PurchaseImportService', () => {
       },
     );
 
-    it('should throw NotFoundException when a drink is not in the warehouse of the document', async () => {
-      manager.find.mockResolvedValueOnce([drinks[0]]);
+    it('should throw NotFoundException when a product is not in the warehouse of the document', async () => {
+      manager.find.mockResolvedValueOnce([products[0]]);
 
       await expect(service.apply(dto, user)).rejects.toThrow(
-        new NotFoundException('A drink is not in this warehouse'),
+        new NotFoundException('A product is not in this warehouse'),
       );
       expect(manager.increment).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when a line is not of the document', async () => {
       manager.find
-        .mockResolvedValueOnce(drinks)
+        .mockResolvedValueOnce(products)
         .mockResolvedValueOnce([freeLines[0]]);
 
       await expect(service.apply(dto, user)).rejects.toThrow(
@@ -599,10 +602,10 @@ describe('PurchaseImportService', () => {
 
     it('should throw ConflictException when a line was already added, so the stock is not counted twice', async () => {
       manager.find
-        .mockResolvedValueOnce(drinks)
+        .mockResolvedValueOnce(products)
         .mockResolvedValueOnce([
           freeLines[0],
-          { purchaseImportItemId: 2, appliedDrinkId: 2 },
+          { purchaseImportItemId: 2, appliedProductId: 2 },
         ]);
 
       await expect(service.apply(dto, user)).rejects.toThrow(
@@ -612,9 +615,9 @@ describe('PurchaseImportService', () => {
       expect(manager.update).not.toHaveBeenCalled();
     });
 
-    it('should add the quantities to the stock of the drinks', async () => {
+    it('should add the quantities to the stock of the products', async () => {
       manager.find
-        .mockResolvedValueOnce(drinks)
+        .mockResolvedValueOnce(products)
         .mockResolvedValueOnce(freeLines);
 
       await expect(service.apply(dto, user)).resolves.toEqual({ updated: 2 });
@@ -623,14 +626,14 @@ describe('PurchaseImportService', () => {
       );
 
       expect(manager.increment).toHaveBeenCalledWith(
-        Drink,
-        { drinkId: 128 },
+        Product,
+        { productId: 128 },
         'quantity',
         2,
       );
       expect(manager.increment).toHaveBeenCalledWith(
-        Drink,
-        { drinkId: 2 },
+        Product,
+        { productId: 2 },
         'quantity',
         48,
       );
@@ -638,7 +641,7 @@ describe('PurchaseImportService', () => {
 
     it('should remember what was added for every line', async () => {
       manager.find
-        .mockResolvedValueOnce(drinks)
+        .mockResolvedValueOnce(products)
         .mockResolvedValueOnce(freeLines);
 
       await service.apply(dto, user);
@@ -646,18 +649,18 @@ describe('PurchaseImportService', () => {
       expect(manager.update).toHaveBeenCalledWith(
         PurchaseImportItem,
         { purchaseImportItemId: 1 },
-        { appliedDrinkId: 128, appliedQuantity: 2 },
+        { appliedProductId: 128, appliedQuantity: 2 },
       );
       expect(manager.update).toHaveBeenCalledWith(
         PurchaseImportItem,
         { purchaseImportItemId: 2 },
-        { appliedDrinkId: 2, appliedQuantity: 48 },
+        { appliedProductId: 2, appliedQuantity: 48 },
       );
     });
 
     it('should mark the import as added', async () => {
       manager.find
-        .mockResolvedValueOnce(drinks)
+        .mockResolvedValueOnce(products)
         .mockResolvedValueOnce(freeLines);
 
       await service.apply(dto, user);
@@ -672,17 +675,17 @@ describe('PurchaseImportService', () => {
       );
     });
 
-    it('should add the same drink from two lines once, with the sum of the quantities', async () => {
+    it('should add the same product from two lines once, with the sum of the quantities', async () => {
       manager.find
-        .mockResolvedValueOnce([drinks[0]])
+        .mockResolvedValueOnce([products[0]])
         .mockResolvedValueOnce(freeLines);
 
       await service.apply(
         {
           purchaseImportId: 10,
           items: [
-            { purchaseImportItemId: 1, drinkId: 128, quantity: 2 },
-            { purchaseImportItemId: 2, drinkId: 128, quantity: 3 },
+            { purchaseImportItemId: 1, productId: 128, quantity: 2 },
+            { purchaseImportItemId: 2, productId: 128, quantity: 3 },
           ],
         },
         user,
@@ -690,8 +693,8 @@ describe('PurchaseImportService', () => {
 
       expect(manager.increment).toHaveBeenCalledTimes(1);
       expect(manager.increment).toHaveBeenCalledWith(
-        Drink,
-        { drinkId: 128 },
+        Product,
+        { productId: 128 },
         'quantity',
         5,
       );
@@ -704,14 +707,14 @@ describe('PurchaseImportService', () => {
         record(PurchaseImportStatusEnums.APPLIED),
       );
       manager.find
-        .mockResolvedValueOnce([drinks[1]])
+        .mockResolvedValueOnce([products[1]])
         .mockResolvedValueOnce([freeLines[1]]);
 
       await expect(
         service.apply(
           {
             purchaseImportId: 10,
-            items: [{ purchaseImportItemId: 2, drinkId: 2, quantity: 48 }],
+            items: [{ purchaseImportItemId: 2, productId: 2, quantity: 48 }],
           },
           user,
         ),
@@ -878,16 +881,16 @@ describe('PurchaseImportService', () => {
           purchaseImportItemId: 2,
           nameOnDocument: 'TUBORG 0.33L',
           quantity: 48,
-          suggestedDrinkId: 2,
-          appliedDrinkId: null,
+          suggestedProductId: 2,
+          appliedProductId: null,
           appliedQuantity: null,
         },
         {
           purchaseImportItemId: 1,
           nameOnDocument: 'FANTA 1.5L',
           quantity: 2,
-          suggestedDrinkId: 128,
-          appliedDrinkId: 128,
+          suggestedProductId: 128,
+          appliedProductId: 128,
           appliedQuantity: 2,
         },
       ],
@@ -897,7 +900,7 @@ describe('PurchaseImportService', () => {
       importRepository.findOne.mockResolvedValue(detail);
     });
 
-    it('should return the lines in the order of the document with the drinks of the warehouse', async () => {
+    it('should return the lines in the order of the document with the products of the warehouse', async () => {
       const result = await service.findOne(10, user);
 
       expect(result.items.map((item) => item.purchaseImportItemId)).toEqual([
@@ -907,14 +910,14 @@ describe('PurchaseImportService', () => {
         purchaseImportItemId: 1,
         name: 'FANTA 1.5L',
         quantity: 2,
-        suggestedDrinkId: 128,
-        appliedDrinkId: 128,
+        suggestedProductId: 128,
+        appliedProductId: 128,
         appliedQuantity: 2,
       });
-      expect(result.drinks).toEqual(drinks);
-      expect(drinkRepository.find).toHaveBeenCalledWith({
+      expect(result.products).toEqual(products);
+      expect(productRepository.find).toHaveBeenCalledWith({
         where: { warehouseId: 5 },
-        order: { createdAt: 'DESC', drinkId: 'DESC' },
+        order: { createdAt: 'DESC', productId: 'DESC' },
       });
     });
 

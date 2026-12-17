@@ -1,15 +1,15 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
-  PublicDrinkDto,
-  PublicDrinkImageDto,
-} from '@/clients/dto/public-drink.dto';
+  PublicProductDto,
+  PublicProductImageDto,
+} from '@/clients/dto/public-product.dto';
 import { ClientStatus } from '@/clients/client-status.enum';
 import { SectionType } from '@/clients/website.types';
 import { Image } from '@/storage/entities/image.entity';
 
 export const toPublicImage = (
   image: Image | null | undefined,
-): PublicDrinkImageDto | null =>
+): PublicProductImageDto | null =>
   image
     ? {
         url: image.url,
@@ -29,7 +29,7 @@ class PublicSectionCategoryDto {
   @ApiProperty() name: string;
   @ApiProperty({ description: 'The address: /karta-pica/<slug>' })
   slug: string;
-  @ApiProperty() drinksCount: number;
+  @ApiProperty() productsCount: number;
 }
 
 /** A section of a page, a text that is null is not of its type or is not filled in (the site leaves it out) */
@@ -49,13 +49,13 @@ export class PublicSectionDto {
       'Only a text section: sanitized HTML (p, h2-h4, strong, em, u, s, lists, blockquote, links)',
   })
   html: string | null;
-  @ApiProperty({ type: () => PublicDrinkImageDto, nullable: true })
-  image: PublicDrinkImageDto | null;
+  @ApiProperty({ type: () => PublicProductImageDto, nullable: true })
+  image: PublicProductImageDto | null;
   @ApiProperty({
-    type: () => [PublicDrinkDto],
-    description: 'Only the recommended drinks section has drinks',
+    type: () => [PublicProductDto],
+    description: 'Only the recommended products section has products',
   })
-  drinks: PublicDrinkDto[];
+  products: PublicProductDto[];
   @ApiProperty({
     type: () => [PublicFaqItemDto],
     description: 'Only a FAQ section has questions',
@@ -74,11 +74,11 @@ class PublicSeoDto {
   @ApiProperty({ nullable: true, type: String }) ogTitle: string | null;
   @ApiProperty({ nullable: true, type: String }) ogDescription: string | null;
   @ApiProperty({
-    type: () => PublicDrinkImageDto,
+    type: () => PublicProductImageDto,
     nullable: true,
     description: 'The picture shown when the page is shared',
   })
-  image: PublicDrinkImageDto | null;
+  image: PublicProductImageDto | null;
 }
 
 /** A published page, its shown sections in order */
@@ -100,7 +100,7 @@ export class PublicSiteDto {
     description: 'a draft site shows a "coming soon" page',
   })
   status: ClientStatus;
-  @ApiProperty({ description: 'True when the visitors can order drinks' })
+  @ApiProperty({ description: 'True when the visitors can order products' })
   isOrderingAllowed: boolean;
   @ApiProperty() name: string;
   @ApiProperty({ nullable: true, type: String }) city: string | null;
@@ -108,15 +108,15 @@ export class PublicSiteDto {
   @ApiProperty({ nullable: true, type: String }) phone: string | null;
   @ApiProperty({ nullable: true, type: String }) instagram: string | null;
   @ApiProperty({ nullable: true, type: String }) workingHours: string | null;
-  @ApiProperty({ type: () => PublicDrinkImageDto, nullable: true })
-  logo: PublicDrinkImageDto | null;
+  @ApiProperty({ type: () => PublicProductImageDto, nullable: true })
+  logo: PublicProductImageDto | null;
   @ApiProperty({
-    type: () => PublicDrinkImageDto,
+    type: () => PublicProductImageDto,
     nullable: true,
     description:
       'A picture of the map, shown instead of the Google map until its cookies are accepted. Null: the site draws its own',
   })
-  mapImage: PublicDrinkImageDto | null;
+  mapImage: PublicProductImageDto | null;
   @ApiProperty({
     type: () => [PublicPageDto],
     description: 'The published pages in the order of the menu',

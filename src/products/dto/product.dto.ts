@@ -15,9 +15,9 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
-import { DRINK_DESCRIPTION_MAX } from '@/drinks/entities/drink.entity';
+import { PRODUCT_DESCRIPTION_MAX } from '@/products/entities/product.entity';
 
-export class CreateDrinkDto {
+export class CreateProductDto {
   @ApiProperty({
     description: 'Article code, unique in the company',
     example: '352',
@@ -28,7 +28,9 @@ export class CreateDrinkDto {
   @MaxLength(50)
   code: string;
 
-  @ApiProperty()
+  @ApiProperty({
+    description: 'Without the variants, their values are added to it',
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(150)
@@ -36,16 +38,36 @@ export class CreateDrinkDto {
 
   @ApiProperty({
     required: false,
+    type: [Number],
+    description: 'On an update the sent list replaces the old one',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ArrayUnique()
+  @IsInt({ each: true })
+  variantIds?: number[];
+
+  @ApiProperty({
+    required: false,
+    description: 'The first type of the company when it is not sent',
+  })
+  @IsOptional()
+  @IsInt()
+  productTypeId?: number;
+
+  @ApiProperty({
+    required: false,
     nullable: true,
     example: 'Lagano pilsner pivo, osvežavajuće i pitko.',
-    description: `A short description for the site, at most ${DRINK_DESCRIPTION_MAX} characters. Empty removes it`,
+    description: `A short description for the site, at most ${PRODUCT_DESCRIPTION_MAX} characters. Empty removes it`,
   })
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim() || null : value,
   )
   @IsOptional()
   @IsString()
-  @MaxLength(DRINK_DESCRIPTION_MAX)
+  @MaxLength(PRODUCT_DESCRIPTION_MAX)
   description?: string | null;
 
   @ApiProperty({ example: 2304.5, description: 'Up to 3 decimals' })
@@ -83,7 +105,7 @@ export class CreateDrinkDto {
 
   @ApiProperty({
     required: false,
-    description: 'True: the drink is not shown on the site',
+    description: 'True: the product is not shown on the site',
   })
   @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
@@ -98,7 +120,7 @@ export class CreateDrinkDto {
     type: [Number],
     example: [1, 4],
     description:
-      'The categories of the drink (categories of its company). On an update the sent list replaces the old one, [] removes all',
+      'The categories of the product (categories of its company). On an update the sent list replaces the old one, [] removes all',
   })
   @IsOptional()
   @IsArray()
@@ -109,6 +131,6 @@ export class CreateDrinkDto {
   categoryIds?: number[];
 }
 
-export class UpdateDrinkDto extends PartialType(
-  OmitType(CreateDrinkDto, ['warehouseId'] as const),
+export class UpdateProductDto extends PartialType(
+  OmitType(CreateProductDto, ['warehouseId'] as const),
 ) {}

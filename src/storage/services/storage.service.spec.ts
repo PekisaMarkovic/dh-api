@@ -11,13 +11,13 @@ describe('StorageService', () => {
     expect(service({}).rootFolder).toBe('local');
   });
 
-  it('should build the folder company-[name]-[id]/drinks/[drinkId]', () => {
+  it('should build the folder company-[name]-[id]/products/[productId]', () => {
     expect(
-      service({ ENVIROMENT: 'local' }).drinkFolder(
+      service({ ENVIROMENT: 'local' }).productFolder(
         { companyId: 3, name: 'KNEZ Bar Šabac' },
         12,
       ),
-    ).toBe('local/company-knez-bar-sabac-3/drinks/12');
+    ).toBe('local/company-knez-bar-sabac-3/products/12');
   });
 
   it('should build the public url and return null without a key', () => {

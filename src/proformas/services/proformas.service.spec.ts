@@ -11,7 +11,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { paginate } from 'nestjs-typeorm-paginate';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { CustomersService } from '@/customers/services/customers.service';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { NotificationsService } from '@/notifications/services/notifications.service';
 import { PdfService } from '@/pdf/services/pdf.service';
 import { ProformaItem } from '@/proformas/entities/proforma-item.entity';
@@ -51,11 +51,11 @@ describe('ProformasService', () => {
   const user = { userId: 7, companyId: 1, roles: [] } as unknown as User;
   const warehouse = { warehouseId: 5, companyId: 1 };
 
-  // a drink of the warehouse, the price is with VAT
-  const drink = (drinkId: number, price: number) => ({
-    drinkId,
-    code: String(drinkId),
-    name: `DRINK ${drinkId}`,
+  // a product of the warehouse, the price is with VAT
+  const product = (productId: number, price: number) => ({
+    productId,
+    code: String(productId),
+    name: `PRODUCT ${productId}`,
     price,
     warehouseId: 5,
   });
@@ -122,7 +122,7 @@ describe('ProformasService', () => {
 
   describe('create', () => {
     beforeEach(() => {
-      manager.find.mockResolvedValue([drink(1, 100), drink(2, 90)]);
+      manager.find.mockResolvedValue([product(1, 100), product(2, 90)]);
       manager.save.mockResolvedValue({ proformaId: 40 });
     });
 
@@ -131,62 +131,62 @@ describe('ProformasService', () => {
 
       await expect(
         service.create(
-          { warehouseId: 5, items: [{ drinkId: 1, quantity: 1 }] },
+          { warehouseId: 5, items: [{ productId: 1, quantity: 1 }] },
           user,
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(proformaRepository.manager.transaction).not.toHaveBeenCalled();
     });
 
-    it('should throw BadRequestException when a drink is on the proforma twice', async () => {
+    it('should throw BadRequestException when a product is on the proforma twice', async () => {
       await expect(
         service.create(
           {
             warehouseId: 5,
             items: [
-              { drinkId: 1, quantity: 1 },
-              { drinkId: 1, quantity: 2 },
+              { productId: 1, quantity: 1 },
+              { productId: 1, quantity: 2 },
             ],
           },
           user,
         ),
       ).rejects.toThrow(
-        new BadRequestException('Each drink can be added only once'),
+        new BadRequestException('Each product can be added only once'),
       );
       expect(proformaRepository.manager.transaction).not.toHaveBeenCalled();
     });
 
-    it('should lock the drinks of the warehouse so the same stock can not be sold twice', async () => {
+    it('should lock the products of the warehouse so the same stock can not be sold twice', async () => {
       await service.create(
-        { warehouseId: 5, items: [{ drinkId: 1, quantity: 1 }] },
+        { warehouseId: 5, items: [{ productId: 1, quantity: 1 }] },
         user,
       );
 
       expect(manager.find).toHaveBeenCalledWith(
-        Drink,
+        Product,
         expect.objectContaining({
-          where: { drinkId: expect.anything(), warehouseId: 5 },
+          where: { productId: expect.anything(), warehouseId: 5 },
           lock: { mode: 'pessimistic_write' },
         }),
       );
     });
 
-    it('should throw BadRequestException when a drink is not in the warehouse, without changing the stock', async () => {
-      manager.find.mockResolvedValue([drink(1, 100)]);
+    it('should throw BadRequestException when a product is not in the warehouse, without changing the stock', async () => {
+      manager.find.mockResolvedValue([product(1, 100)]);
 
       await expect(
         service.create(
           {
             warehouseId: 5,
             items: [
-              { drinkId: 1, quantity: 1 },
-              { drinkId: 2, quantity: 1 },
+              { productId: 1, quantity: 1 },
+              { productId: 2, quantity: 1 },
             ],
           },
           user,
         ),
       ).rejects.toThrow(
-        new BadRequestException('Drink 2 is not in this warehouse'),
+        new BadRequestException('Product 2 is not in this warehouse'),
       );
       expect(manager.decrement).not.toHaveBeenCalled();
       expect(manager.save).not.toHaveBeenCalled();
@@ -197,30 +197,30 @@ describe('ProformasService', () => {
         {
           warehouseId: 5,
           items: [
-            { drinkId: 1, quantity: 3 },
-            { drinkId: 2, quantity: 48 },
+            { productId: 1, quantity: 3 },
+            { productId: 2, quantity: 48 },
           ],
         },
         user,
       );
 
       expect(manager.decrement).toHaveBeenCalledWith(
-        Drink,
-        { drinkId: 1 },
+        Product,
+        { productId: 1 },
         'quantity',
         3,
       );
       expect(manager.decrement).toHaveBeenCalledWith(
-        Drink,
-        { drinkId: 2 },
+        Product,
+        { productId: 2 },
         'quantity',
         48,
       );
     });
 
-    it('should use the price of the drink and copy its code and name to the line', async () => {
+    it('should use the price of the product and copy its code and name to the line', async () => {
       await service.create(
-        { warehouseId: 5, items: [{ drinkId: 1, quantity: 2 }] },
+        { warehouseId: 5, items: [{ productId: 1, quantity: 2 }] },
         user,
       );
 
@@ -230,9 +230,9 @@ describe('ProformasService', () => {
       };
       expect(data.items[0]).toEqual(
         expect.objectContaining({
-          drinkId: 1,
+          productId: 1,
           code: '1',
-          name: 'DRINK 1',
+          name: 'PRODUCT 1',
           unitPrice: 100,
           quantity: 2,
           discountPercent: 0,
@@ -242,13 +242,13 @@ describe('ProformasService', () => {
       expect(data.total).toBe(200);
     });
 
-    it('should use the price and the discount of the proforma, the drink keeps its price', async () => {
+    it('should use the price and the discount of the proforma, the product keeps its price', async () => {
       await service.create(
         {
           warehouseId: 5,
           items: [
-            { drinkId: 1, quantity: 3, discountPercent: 10 },
-            { drinkId: 2, quantity: 6, unitPrice: 2.5 },
+            { productId: 1, quantity: 3, discountPercent: 10 },
+            { productId: 2, quantity: 6, unitPrice: 2.5 },
           ],
         },
         user,
@@ -265,7 +265,7 @@ describe('ProformasService', () => {
 
     it('should save an active proforma of the company of the warehouse, made by the user', async () => {
       await service.create(
-        { warehouseId: 5, items: [{ drinkId: 1, quantity: 1 }] },
+        { warehouseId: 5, items: [{ productId: 1, quantity: 1 }] },
         user,
       );
 
@@ -287,7 +287,7 @@ describe('ProformasService', () => {
         {
           warehouseId: 5,
           customerName: '  Darko Dakic ',
-          items: [{ drinkId: 1, quantity: 1 }],
+          items: [{ productId: 1, quantity: 1 }],
         },
         user,
       );
@@ -309,7 +309,11 @@ describe('ProformasService', () => {
       });
 
       await service.create(
-        { warehouseId: 5, customerId: 9, items: [{ drinkId: 1, quantity: 1 }] },
+        {
+          warehouseId: 5,
+          customerId: 9,
+          items: [{ productId: 1, quantity: 1 }],
+        },
         user,
       );
 
@@ -325,7 +329,7 @@ describe('ProformasService', () => {
 
     it('should not look for a buyer when there is none', async () => {
       await service.create(
-        { warehouseId: 5, items: [{ drinkId: 1, quantity: 1 }] },
+        { warehouseId: 5, items: [{ productId: 1, quantity: 1 }] },
         user,
       );
 
@@ -334,7 +338,7 @@ describe('ProformasService', () => {
 
     it('should return the saved proforma with its number', async () => {
       const result = await service.create(
-        { warehouseId: 5, items: [{ drinkId: 1, quantity: 1 }] },
+        { warehouseId: 5, items: [{ productId: 1, quantity: 1 }] },
         user,
       );
 
@@ -352,29 +356,33 @@ describe('ProformasService', () => {
       warehouseId: 5,
       status: ProformaStatusEnums.ACTIVE,
     };
-    // before: 5 x drink 1 and 2 x drink 2
+    // before: 5 x product 1 and 2 x product 2
     const oldItems = [
-      { drinkId: 1, quantity: 5 },
-      { drinkId: 2, quantity: 2 },
-      // the drink was deleted, nothing to correct
-      { drinkId: null, quantity: 9 },
+      { productId: 1, quantity: 5 },
+      { productId: 2, quantity: 2 },
+      // the product was deleted, nothing to correct
+      { productId: null, quantity: 9 },
     ];
 
     beforeEach(() => {
       manager.findOne.mockResolvedValue(oldProforma);
       manager.find
         .mockResolvedValueOnce(oldItems)
-        .mockResolvedValueOnce([drink(1, 100), drink(2, 90), drink(3, 50)]);
+        .mockResolvedValueOnce([
+          product(1, 100),
+          product(2, 90),
+          product(3, 50),
+        ]);
     });
 
-    it('should throw BadRequestException when a drink is on the proforma twice', async () => {
+    it('should throw BadRequestException when a product is on the proforma twice', async () => {
       await expect(
         service.update(
           40,
           {
             items: [
-              { drinkId: 1, quantity: 1 },
-              { drinkId: 1, quantity: 2 },
+              { productId: 1, quantity: 1 },
+              { productId: 1, quantity: 2 },
             ],
           },
           user,
@@ -387,7 +395,7 @@ describe('ProformasService', () => {
       manager.findOne.mockResolvedValue(null);
 
       await expect(
-        service.update(40, { items: [{ drinkId: 1, quantity: 1 }] }, user),
+        service.update(40, { items: [{ productId: 1, quantity: 1 }] }, user),
       ).rejects.toThrow(new NotFoundException('Proforma not found'));
     });
 
@@ -397,7 +405,7 @@ describe('ProformasService', () => {
       });
 
       await expect(
-        service.update(40, { items: [{ drinkId: 1, quantity: 1 }] }, user),
+        service.update(40, { items: [{ productId: 1, quantity: 1 }] }, user),
       ).rejects.toThrow(ForbiddenException);
       expect(manager.increment).not.toHaveBeenCalled();
     });
@@ -409,38 +417,38 @@ describe('ProformasService', () => {
       });
 
       await expect(
-        service.update(40, { items: [{ drinkId: 1, quantity: 1 }] }, user),
+        service.update(40, { items: [{ productId: 1, quantity: 1 }] }, user),
       ).rejects.toThrow(
         new ConflictException('Only an active proforma can be changed'),
       );
       expect(manager.increment).not.toHaveBeenCalled();
     });
 
-    it('should keep the packaging a line was sold with and take it from the drink for a new one', async () => {
+    it('should keep the packaging a line was sold with and take it from the product for a new one', async () => {
       manager.find
         .mockReset()
         .mockResolvedValueOnce([
-          { drinkId: 1, quantity: 5, hasPackaging: false },
+          { productId: 1, quantity: 5, hasPackaging: false },
         ])
         .mockResolvedValueOnce([
-          { ...drink(1, 100), hasPackaging: true },
-          { ...drink(3, 50), hasPackaging: true },
+          { ...product(1, 100), hasPackaging: true },
+          { ...product(3, 50), hasPackaging: true },
         ]);
 
       await service.update(
         40,
         {
           items: [
-            { drinkId: 1, quantity: 3 },
-            { drinkId: 3, quantity: 4 },
+            { productId: 1, quantity: 3 },
+            { productId: 3, quantity: 4 },
           ],
         },
         user,
       );
 
       expect(manager.save).toHaveBeenCalledWith([
-        expect.objectContaining({ drinkId: 1, hasPackaging: false }),
-        expect.objectContaining({ drinkId: 3, hasPackaging: true }),
+        expect.objectContaining({ productId: 1, hasPackaging: false }),
+        expect.objectContaining({ productId: 3, hasPackaging: true }),
       ]);
     });
 
@@ -449,43 +457,43 @@ describe('ProformasService', () => {
         40,
         {
           items: [
-            { drinkId: 1, quantity: 3 },
-            { drinkId: 3, quantity: 4 },
+            { productId: 1, quantity: 3 },
+            { productId: 3, quantity: 4 },
           ],
         },
         user,
       );
 
-      // drink 1: sold 5, now 3, so 2 go back; drink 2 is not on the proforma any more, 2 go back;
-      // drink 3 is new, 4 are taken
+      // product 1: sold 5, now 3, so 2 go back; product 2 is not on the proforma any more, 2 go back;
+      // product 3 is new, 4 are taken
       expect(manager.increment).toHaveBeenCalledWith(
-        Drink,
-        { drinkId: 1 },
+        Product,
+        { productId: 1 },
         'quantity',
         2,
       );
       expect(manager.increment).toHaveBeenCalledWith(
-        Drink,
-        { drinkId: 2 },
+        Product,
+        { productId: 2 },
         'quantity',
         2,
       );
       expect(manager.increment).toHaveBeenCalledWith(
-        Drink,
-        { drinkId: 3 },
+        Product,
+        { productId: 3 },
         'quantity',
         -4,
       );
       expect(manager.increment).toHaveBeenCalledTimes(3);
     });
 
-    it('should not touch the stock of a drink whose quantity did not change', async () => {
+    it('should not touch the stock of a product whose quantity did not change', async () => {
       await service.update(
         40,
         {
           items: [
-            { drinkId: 1, quantity: 5 },
-            { drinkId: 2, quantity: 2 },
+            { productId: 1, quantity: 5 },
+            { productId: 2, quantity: 2 },
           ],
         },
         user,
@@ -497,7 +505,7 @@ describe('ProformasService', () => {
     it('should replace the lines and save the new total', async () => {
       await service.update(
         40,
-        { items: [{ drinkId: 1, quantity: 3, discountPercent: 10 }] },
+        { items: [{ productId: 1, quantity: 3, discountPercent: 10 }] },
         user,
       );
 
@@ -505,7 +513,11 @@ describe('ProformasService', () => {
         proformaId: 40,
       });
       expect(manager.save).toHaveBeenCalledWith([
-        expect.objectContaining({ proformaId: 40, drinkId: 1, lineTotal: 270 }),
+        expect.objectContaining({
+          proformaId: 40,
+          productId: 1,
+          lineTotal: 270,
+        }),
       ]);
       expect(manager.update).toHaveBeenCalledWith(
         Proforma,
@@ -515,7 +527,11 @@ describe('ProformasService', () => {
     });
 
     it('should keep the buyer when the request says nothing about it', async () => {
-      await service.update(40, { items: [{ drinkId: 1, quantity: 1 }] }, user);
+      await service.update(
+        40,
+        { items: [{ productId: 1, quantity: 1 }] },
+        user,
+      );
 
       expect(customersService.findOne).not.toHaveBeenCalled();
       expect(manager.update).toHaveBeenCalledWith(
@@ -531,7 +547,7 @@ describe('ProformasService', () => {
         {
           customerId: null,
           customerName: 'Darko Dakic',
-          items: [{ drinkId: 1, quantity: 1 }],
+          items: [{ productId: 1, quantity: 1 }],
         },
         user,
       );
@@ -554,7 +570,7 @@ describe('ProformasService', () => {
 
       await service.update(
         40,
-        { customerId: 9, items: [{ drinkId: 1, quantity: 1 }] },
+        { customerId: 9, items: [{ productId: 1, quantity: 1 }] },
         user,
       );
 
@@ -724,10 +740,10 @@ describe('ProformasService', () => {
     beforeEach(() => {
       manager.findOne.mockResolvedValue(active);
       manager.find.mockResolvedValue([
-        { drinkId: 1, quantity: 5 },
-        { drinkId: 2, quantity: 2 },
-        // the drink was deleted in the meantime
-        { drinkId: null, quantity: 9 },
+        { productId: 1, quantity: 5 },
+        { productId: 2, quantity: 2 },
+        // the product was deleted in the meantime
+        { productId: null, quantity: 9 },
       ]);
     });
 
@@ -774,19 +790,19 @@ describe('ProformasService', () => {
       expect(manager.increment).not.toHaveBeenCalled();
     });
 
-    it('should put the drinks back on the stock and skip the deleted ones', async () => {
+    it('should put the products back on the stock and skip the deleted ones', async () => {
       await service.returnToStock(40, user);
 
       expect(manager.increment).toHaveBeenCalledTimes(2);
       expect(manager.increment).toHaveBeenCalledWith(
-        Drink,
-        { drinkId: 1 },
+        Product,
+        { productId: 1 },
         'quantity',
         5,
       );
       expect(manager.increment).toHaveBeenCalledWith(
-        Drink,
-        { drinkId: 2 },
+        Product,
+        { productId: 2 },
         'quantity',
         2,
       );

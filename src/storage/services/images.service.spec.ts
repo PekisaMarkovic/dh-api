@@ -45,13 +45,13 @@ describe('ImagesService', () => {
   it('should upload the file and save everything about it', async () => {
     const result = await service.create({
       companyId: 3,
-      folder: 'local/company-a-3/drinks/12',
+      folder: 'local/company-a-3/products/12',
       image,
       altText: '  Fanta ',
     });
 
     expect(storage.upload).toHaveBeenCalledWith(
-      expect.stringMatching(/^local\/company-a-3\/drinks\/12\/\d+\.webp$/),
+      expect.stringMatching(/^local\/company-a-3\/products\/12\/\d+\.webp$/),
       image.buffer,
       'image/webp',
     );

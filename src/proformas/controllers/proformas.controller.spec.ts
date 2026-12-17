@@ -71,7 +71,7 @@ describe('ProformasController', () => {
   });
 
   it('should create a proforma', async () => {
-    const dto = { warehouseId: 5, items: [{ drinkId: 1, quantity: 2 }] };
+    const dto = { warehouseId: 5, items: [{ productId: 1, quantity: 2 }] };
 
     await controller.create(dto, user);
 
@@ -79,7 +79,7 @@ describe('ProformasController', () => {
   });
 
   it('should update a proforma', async () => {
-    const dto = { items: [{ drinkId: 1, quantity: 3 }] };
+    const dto = { items: [{ productId: 1, quantity: 3 }] };
 
     await controller.update(40, dto, user);
 

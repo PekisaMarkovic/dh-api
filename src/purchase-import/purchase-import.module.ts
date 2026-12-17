@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { CompaniesModule } from '@/companies/companies.module';
 import { PurchaseImport } from '@/purchase-import/entities/purchase-import.entity';
 import { PurchaseImportItem } from '@/purchase-import/entities/purchase-import-item.entity';
@@ -13,7 +13,7 @@ import { NotificationsModule } from '@/notifications/notifications.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Drink, PurchaseImport, PurchaseImportItem]),
+    TypeOrmModule.forFeature([Product, PurchaseImport, PurchaseImportItem]),
     WarehousesModule,
     CompaniesModule,
     AiModule,

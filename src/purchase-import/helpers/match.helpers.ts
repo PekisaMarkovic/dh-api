@@ -22,20 +22,20 @@ export const nameSimilarity = (a: string, b: string): number => {
   return shared / Math.max(first.size, second.size);
 };
 
-/** The drink that is the best match for the name, only when it is a good enough match */
+/** The product that is the best match for the name, only when it is a good enough match */
 export const findBestMatch = <T extends { name: string }>(
   name: string,
-  drinks: T[],
+  products: T[],
   minScore = 0.6,
 ): T | null => {
   let best: T | null = null;
   let bestScore = 0;
 
-  for (const drink of drinks) {
-    const score = nameSimilarity(name, drink.name);
+  for (const product of products) {
+    const score = nameSimilarity(name, product.name);
 
     if (score > bestScore) {
-      best = drink;
+      best = product;
       bestScore = score;
     }
   }

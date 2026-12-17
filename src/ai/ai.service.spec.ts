@@ -28,10 +28,10 @@ describe('AiService', () => {
     buffer: Buffer.from('pdf'),
     originalname: 'petar.pdf',
   };
-  const drinks = [{ drinkId: 128, name: 'FANTA 1.5L' }];
+  const products = [{ productId: 128, name: 'FANTA 1.5L' }];
   const extraction: PurchaseExtraction = {
     title: 'PRIVATNA ZURKA Predracun 40/26',
-    items: [{ name: 'FANTA 1.5L', quantity: 2, drinkId: null }],
+    items: [{ name: 'FANTA 1.5L', quantity: 2, productId: null }],
     raw: { items: [{ name: 'FANTA 1.5L', quantity: 2 }] },
   };
 
@@ -60,17 +60,17 @@ describe('AiService', () => {
     it('should return what the provider read', async () => {
       extractPurchaseItems.mockResolvedValue(extraction);
 
-      await expect(service.extractPurchaseItems(file, drinks)).resolves.toBe(
+      await expect(service.extractPurchaseItems(file, products)).resolves.toBe(
         extraction,
       );
-      expect(extractPurchaseItems).toHaveBeenCalledWith(file, drinks);
+      expect(extractPurchaseItems).toHaveBeenCalledWith(file, products);
     });
 
     it('should create the provider with the key and the model of the constants, once', async () => {
       extractPurchaseItems.mockResolvedValue(extraction);
 
-      await service.extractPurchaseItems(file, drinks);
-      await service.extractPurchaseItems(file, drinks);
+      await service.extractPurchaseItems(file, products);
+      await service.extractPurchaseItems(file, products);
 
       expect(configService.get).toHaveBeenCalledWith('GROQ_API_KEY');
       expect(GroqProvider).toHaveBeenCalledTimes(1);
@@ -80,7 +80,9 @@ describe('AiService', () => {
     it('should throw ServiceUnavailableException when the key is not set', async () => {
       configService.get.mockReturnValue(undefined);
 
-      await expect(service.extractPurchaseItems(file, drinks)).rejects.toThrow(
+      await expect(
+        service.extractPurchaseItems(file, products),
+      ).rejects.toThrow(
         new ServiceUnavailableException('GROQ_API_KEY is not set'),
       );
       expect(extractPurchaseItems).not.toHaveBeenCalled();
@@ -92,7 +94,7 @@ describe('AiService', () => {
         .mockRejectedValueOnce({ status: 429 })
         .mockResolvedValue(extraction);
 
-      await expect(service.extractPurchaseItems(file, drinks)).resolves.toBe(
+      await expect(service.extractPurchaseItems(file, products)).resolves.toBe(
         extraction,
       );
       expect(extractPurchaseItems).toHaveBeenCalledTimes(3);
@@ -104,7 +106,7 @@ describe('AiService', () => {
         .mockRejectedValueOnce({ status: 503 })
         .mockResolvedValue(extraction);
 
-      await service.extractPurchaseItems(file, drinks);
+      await service.extractPurchaseItems(file, products);
 
       expect(sleep).toHaveBeenNthCalledWith(1, 1000);
       expect(sleep).toHaveBeenNthCalledWith(2, 2000);
@@ -113,9 +115,9 @@ describe('AiService', () => {
     it('should give up after the maximal number of retries', async () => {
       extractPurchaseItems.mockRejectedValue({ status: 503 });
 
-      await expect(service.extractPurchaseItems(file, drinks)).rejects.toThrow(
-        BadGatewayException,
-      );
+      await expect(
+        service.extractPurchaseItems(file, products),
+      ).rejects.toThrow(BadGatewayException);
       // the first try and the retries
       expect(extractPurchaseItems).toHaveBeenCalledTimes(AI_MAX_RETRIES + 1);
     });
@@ -126,7 +128,7 @@ describe('AiService', () => {
         extractPurchaseItems.mockRejectedValue({ status });
 
         await expect(
-          service.extractPurchaseItems(file, drinks),
+          service.extractPurchaseItems(file, products),
         ).rejects.toThrow(ServiceUnavailableException);
         expect(extractPurchaseItems).toHaveBeenCalledTimes(1);
       },
@@ -135,9 +137,9 @@ describe('AiService', () => {
     it('should throw ServiceUnavailableException when the quota is still over after the retries', async () => {
       extractPurchaseItems.mockRejectedValue({ status: 429 });
 
-      await expect(service.extractPurchaseItems(file, drinks)).rejects.toThrow(
-        ServiceUnavailableException,
-      );
+      await expect(
+        service.extractPurchaseItems(file, products),
+      ).rejects.toThrow(ServiceUnavailableException);
       expect(extractPurchaseItems).toHaveBeenCalledTimes(AI_MAX_RETRIES + 1);
     });
 
@@ -145,7 +147,7 @@ describe('AiService', () => {
       extractPurchaseItems.mockRejectedValue(new Error('not a json'));
 
       await expect(
-        service.extractPurchaseItems(file, drinks),
+        service.extractPurchaseItems(file, products),
       ).rejects.toMatchObject({
         constructor: BadGatewayException,
         message: 'The document could not be read',
@@ -158,7 +160,7 @@ describe('AiService', () => {
       extractPurchaseItems.mockRejectedValue(error);
 
       await expect(
-        service.extractPurchaseItems(file, drinks),
+        service.extractPurchaseItems(file, products),
       ).rejects.toMatchObject({ cause: error });
     });
   });

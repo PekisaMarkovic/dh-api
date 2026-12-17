@@ -2,6 +2,8 @@
 export enum FeatureEnum {
   WAREHOUSES = 'warehouses',
   CATEGORIES = 'categories',
+  PRODUCTS = 'products',
+  // the types of products, each with its own tab (product_types.code)
   DRINKS = 'drinks',
   PROFORMAS = 'proformas',
   PACKAGING = 'packaging',

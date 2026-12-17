@@ -10,16 +10,16 @@ import { Page } from '@/clients/entities/page.entity';
 import { PageSection } from '@/clients/entities/page-section.entity';
 import { Section } from '@/clients/entities/section.entity';
 import { Seo } from '@/clients/entities/seo.entity';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { PublicContactController } from '@/clients/controllers/public-contact.controller';
-import { PublicDrinksController } from '@/clients/controllers/public-drinks.controller';
+import { PublicProductsController } from '@/clients/controllers/public-products.controller';
 import { PublicOrdersController } from '@/clients/controllers/public-orders.controller';
 import { PublicSiteController } from '@/clients/controllers/public-site.controller';
 import { WebsiteController } from '@/clients/controllers/website.controller';
 import { ClientAccessGuard } from '@/clients/guards/client-access.guard';
 import { ClientContactsService } from '@/clients/services/client-contacts.service';
 import { ClientsService } from '@/clients/services/clients.service';
-import { PublicDrinksService } from '@/clients/services/public-drinks.service';
+import { PublicProductsService } from '@/clients/services/public-products.service';
 import { SiteRevalidationService } from '@/clients/services/site-revalidation.service';
 import { PublicSiteService } from '@/clients/services/public-site.service';
 import { SitePagesService } from '@/clients/services/site-pages.service';
@@ -31,7 +31,7 @@ import { StorageModule } from '@/storage/storage.module';
     TypeOrmModule.forFeature([
       Client,
       ClientContactedBy,
-      Drink,
+      Product,
       Page,
       Section,
       PageSection,
@@ -45,7 +45,7 @@ import { StorageModule } from '@/storage/storage.module';
     OrdersModule,
   ],
   controllers: [
-    PublicDrinksController,
+    PublicProductsController,
     PublicOrdersController,
     PublicContactController,
     PublicSiteController,
@@ -53,7 +53,7 @@ import { StorageModule } from '@/storage/storage.module';
   ],
   providers: [
     ClientsService,
-    PublicDrinksService,
+    PublicProductsService,
     ClientContactsService,
     PublicSiteService,
     WebsiteService,

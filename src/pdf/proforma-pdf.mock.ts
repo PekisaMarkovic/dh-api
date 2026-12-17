@@ -3,10 +3,10 @@
  * Each value here is MOCKED, replace it with real data when it exists.
  */
 export const PROFORMA_PDF_MOCK = {
-  // TODO: unit of measure belongs to the drink (KOM, L, ...)
+  // TODO: unit of measure belongs to the product (KOM, L, ...)
   unitOfMeasure: 'KOM',
 
-  // TODO: weight of the goods, needs a weight on every drink
+  // TODO: weight of the goods, needs a weight on every product
   weightKg: 0,
 
   // TODO: the proforma number is "<proformaId>/<yy>", it should be a counter that restarts every year

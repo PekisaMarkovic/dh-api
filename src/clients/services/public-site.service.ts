@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { CategoriesService } from '@/categories/services/categories.service';
 import { In, Repository } from 'typeorm';
-import { PublicDrinkDto } from '@/clients/dto/public-drink.dto';
+import { PublicProductDto } from '@/clients/dto/public-product.dto';
 import {
   PublicSectionDto,
   PublicSiteDto,
@@ -14,21 +14,21 @@ import { Section } from '@/clients/entities/section.entity';
 import { SectionType } from '@/clients/website.types';
 import { Client } from '@/clients/entities/client.entity';
 import {
-  DEFAULT_FEATURED_DRINKS,
+  DEFAULT_FEATURED_PRODUCTS,
   evenFeatured,
 } from '@/clients/website.constants';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { FeaturesService } from '@/features/services/features.service';
 import { FeatureEnum } from '@/features/feature.enum';
 
-/** Builds what a white label site shows: the general info, the published pages with their shown sections and the picked drinks */
+/** Builds what a white label site shows: the general info, the published pages with their shown sections and the picked products */
 @Injectable()
 export class PublicSiteService {
   constructor(
     @InjectRepository(Client)
     private readonly clientRepository: Repository<Client>,
-    @InjectRepository(Drink)
-    private readonly drinkRepository: Repository<Drink>,
+    @InjectRepository(Product)
+    private readonly productRepository: Repository<Product>,
     @InjectRepository(Page)
     private readonly pageRepository: Repository<Page>,
     private readonly categoriesService: CategoriesService,
@@ -115,18 +115,18 @@ export class PublicSiteService {
         section.type === SectionType.CATEGORIES
           ? await this.pickedCategories(companyId, content.categoryIds)
           : [],
-      drinks:
+      products:
         section.type === SectionType.FEATURED
-          ? await this.featuredDrinks(companyId, content.drinkIds)
+          ? await this.featuredProducts(companyId, content.productIds)
           : [],
     };
   }
 
-  /** The picked categories in the picked order; a deleted one or one without drinks is skipped, the menu has no page for it */
+  /** The picked categories in the picked order; a deleted one or one without products is skipped, the menu has no page for it */
   private async pickedCategories(companyId: number, categoryIds?: number[]) {
     if (!categoryIds?.length) return [];
 
-    const categories = await this.categoriesService.findWithDrinks(companyId);
+    const categories = await this.categoriesService.findWithProducts(companyId);
     const byId = new Map(categories.map((c) => [c.categoryId, c]));
 
     return categoryIds.flatMap((id) => {
@@ -134,38 +134,42 @@ export class PublicSiteService {
 
       if (!category) return [];
 
-      const { categoryId, name, slug, drinksCount } = category;
+      const { categoryId, name, slug, productsCount } = category;
 
-      return [{ categoryId, name, slug, drinksCount }];
+      return [{ categoryId, name, slug, productsCount }];
     });
   }
 
-  /** The picked drinks in the picked order (a deleted or hidden one is skipped), the first drinks of the menu when none were picked */
-  private async featuredDrinks(
+  /** The picked products in the picked order (a deleted or hidden one is skipped), the first products of the menu when none were picked */
+  private async featuredProducts(
     companyId: number,
-    drinkIds?: number[],
-  ): Promise<PublicDrinkDto[]> {
-    if (drinkIds?.length) {
-      const drinks = await this.drinkRepository.find({
-        where: { drinkId: In(drinkIds), companyId, isHiddenOnWeb: false },
+    productIds?: number[],
+  ): Promise<PublicProductDto[]> {
+    if (productIds?.length) {
+      const products = await this.productRepository.find({
+        where: { productId: In(productIds), companyId, isHiddenOnWeb: false },
       });
-      const byId = new Map(drinks.map((drink) => [drink.drinkId, drink]));
+      const byId = new Map(
+        products.map((product) => [product.productId, product]),
+      );
 
-      // a deleted or hidden drink is skipped, so the list is made even again
+      // a deleted or hidden product is skipped, so the list is made even again
       return evenFeatured(
-        drinkIds
+        productIds
           .map((id) => byId.get(id))
-          .filter((drink): drink is Drink => !!drink)
-          .map((drink) => PublicDrinkDto.from(drink)),
+          .filter((product): product is Product => !!product)
+          .map((product) => PublicProductDto.from(product)),
       );
     }
 
-    const drinks = await this.drinkRepository.find({
+    const products = await this.productRepository.find({
       where: { companyId, isHiddenOnWeb: false },
-      order: { name: 'ASC', drinkId: 'ASC' },
-      take: DEFAULT_FEATURED_DRINKS,
+      order: { name: 'ASC', productId: 'ASC' },
+      take: DEFAULT_FEATURED_PRODUCTS,
     });
 
-    return evenFeatured(drinks.map((drink) => PublicDrinkDto.from(drink)));
+    return evenFeatured(
+      products.map((product) => PublicProductDto.from(product)),
+    );
   }
 }

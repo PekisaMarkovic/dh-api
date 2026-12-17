@@ -5,7 +5,7 @@ import { ClientContactedBy } from '@/clients/entities/client-contacted-by.entity
 import { Page } from '@/clients/entities/page.entity';
 import { Section } from '@/clients/entities/section.entity';
 import { WebsiteService } from '@/clients/services/website.service';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { User } from '@/users/entities/user.entity';
 
 describe('WebsiteService', () => {
@@ -15,7 +15,7 @@ describe('WebsiteService', () => {
     save: jest.Mock;
     update: jest.Mock;
   };
-  let drinkRepository: { count: jest.Mock; find: jest.Mock };
+  let productRepository: { count: jest.Mock; find: jest.Mock };
   let pageRepository: {
     count: jest.Mock;
     find: jest.Mock;
@@ -46,7 +46,7 @@ describe('WebsiteService', () => {
       save: jest.fn((e: Client) => Promise.resolve(e)),
       update: jest.fn().mockResolvedValue(undefined),
     };
-    drinkRepository = {
+    productRepository = {
       count: jest.fn().mockResolvedValue(2),
       find: jest.fn().mockResolvedValue([]),
     };
@@ -84,7 +84,7 @@ describe('WebsiteService', () => {
     service = new WebsiteService(
       clientRepository as unknown as Repository<Client>,
       {} as Repository<ClientContactedBy>,
-      drinkRepository as unknown as Repository<Drink>,
+      productRepository as unknown as Repository<Product>,
       pageRepository as unknown as Repository<Page>,
       sectionRepository as unknown as Repository<Section>,
       companiesService as never,
@@ -140,23 +140,23 @@ describe('WebsiteService', () => {
       ]);
     });
 
-    it('should add the names and images of the picked drinks of a section in the picked order', async () => {
+    it('should add the names and images of the picked products of a section in the picked order', async () => {
       sectionRepository.find.mockResolvedValue([
-        { sectionId: 3, type: 'featured', content: { drinkIds: [6, 5, 99] } },
+        { sectionId: 3, type: 'featured', content: { productIds: [6, 5, 99] } },
         { sectionId: 4, type: 'hero', content: {} },
       ]);
-      drinkRepository.find.mockResolvedValue([
-        { drinkId: 5, name: 'FANTA', image: null },
-        { drinkId: 6, name: 'COLA', image: { url: 'https://img/cola.webp' } },
+      productRepository.find.mockResolvedValue([
+        { productId: 5, name: 'FANTA', image: null },
+        { productId: 6, name: 'COLA', image: { url: 'https://img/cola.webp' } },
       ]);
 
       const site = await service.findOne(user);
 
-      expect(site.sections[0].drinks).toEqual([
-        { drinkId: 6, name: 'COLA', imageUrl: 'https://img/cola.webp' },
-        { drinkId: 5, name: 'FANTA', imageUrl: null },
+      expect(site.sections[0].products).toEqual([
+        { productId: 6, name: 'COLA', imageUrl: 'https://img/cola.webp' },
+        { productId: 5, name: 'FANTA', imageUrl: null },
       ]);
-      expect(site.sections[1].drinks).toEqual([]);
+      expect(site.sections[1].products).toEqual([]);
     });
 
     it('should give a site without pages the home page and the menu', async () => {

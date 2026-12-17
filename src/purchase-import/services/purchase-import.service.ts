@@ -12,7 +12,7 @@ import { paginate, Pagination } from 'nestjs-typeorm-paginate';
 import { PaginationQueryDto } from '@/common/dto';
 import { toLikePattern } from '@/common/helpers';
 import { User } from '@/users/entities/user.entity';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { WarehousesService } from '@/warehouses/services/warehouses.service';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { AiService } from '@/ai/ai.service';
@@ -61,8 +61,8 @@ const ALLOWED_TYPES = [
 @Injectable()
 export class PurchaseImportService {
   constructor(
-    @InjectRepository(Drink)
-    private readonly drinkRepository: Repository<Drink>,
+    @InjectRepository(Product)
+    private readonly productRepository: Repository<Product>,
     @InjectRepository(PurchaseImport)
     private readonly importRepository: Repository<PurchaseImport>,
     @InjectRepository(PurchaseImportItem)
@@ -76,7 +76,7 @@ export class PurchaseImportService {
   ) {}
 
   /**
-   * Reads the document and matches every line to a drink of the warehouse.
+   * Reads the document and matches every line to a product of the warehouse.
    * The stock is not changed, the user checks the result first (see apply).
    * The document itself is kept only when the AI fails (in ai-parsing/, to check why). Every upload is remembered, also the ones that
    * failed: who sent it, the answer of the AI (JSON) and what was added to the stock.
@@ -126,14 +126,14 @@ export class PurchaseImportService {
     const startedAt = Date.now();
 
     try {
-      // the drinks as they are now go to the AI, so it matches the lines to them
-      const drinks = await this.drinkRepository.find({
+      // the products as they are now go to the AI, so it matches the lines to them
+      const products = await this.productRepository.find({
         where: { warehouseId },
-        order: { createdAt: 'DESC', drinkId: 'DESC' },
+        order: { createdAt: 'DESC', productId: 'DESC' },
       });
       const extraction = await this.aiService.extractPurchaseItems(
         aiFile,
-        drinks.map(({ drinkId, name }) => ({ drinkId, name })),
+        products.map(({ productId, name }) => ({ productId, name })),
       );
 
       const items = await this.itemRepository.save(
@@ -143,8 +143,10 @@ export class PurchaseImportService {
             nameOnDocument: line.name.slice(0, 255),
             quantity: line.quantity,
             // the match of the AI, else the closest name
-            suggestedDrinkId:
-              line.drinkId ?? findBestMatch(line.name, drinks)?.drinkId ?? null,
+            suggestedProductId:
+              line.productId ??
+              findBestMatch(line.name, products)?.productId ??
+              null,
           }),
         ),
       );
@@ -174,9 +176,9 @@ export class PurchaseImportService {
           purchaseImportItemId: item.purchaseImportItemId,
           name: item.nameOnDocument,
           quantity: item.quantity,
-          drinkId: item.suggestedDrinkId,
+          productId: item.suggestedProductId,
         })),
-        drinks: drinks.map(({ drinkId, name }) => ({ drinkId, name })),
+        products: products.map(({ productId, name }) => ({ productId, name })),
       };
     } catch (error) {
       await this.importRepository.update(record.purchaseImportId, {
@@ -239,11 +241,11 @@ export class PurchaseImportService {
   }
 
   /**
-   * Adds the checked quantities to the stock of the drinks, all or nothing,
+   * Adds the checked quantities to the stock of the products, all or nothing,
    * and remembers what was added for every line of the document.
    * A document can be added in parts: the lines that were left out can be added later.
    * @throws ConflictException if a line was already added to the stock
-   * @throws NotFoundException if a drink or a line is not of this import
+   * @throws NotFoundException if a product or a line is not of this import
    */
   async apply(dto: ApplyPurchaseDto, user: User) {
     const record = await this.findImport(dto.purchaseImportId, user);
@@ -255,23 +257,23 @@ export class PurchaseImportService {
       throw new BadRequestException('The document was not read');
     }
 
-    // the same drink on two lines is added once
+    // the same product on two lines is added once
     const quantities = new Map<number, number>();
-    for (const { drinkId, quantity } of dto.items) {
-      quantities.set(drinkId, (quantities.get(drinkId) ?? 0) + quantity);
+    for (const { productId, quantity } of dto.items) {
+      quantities.set(productId, (quantities.get(productId) ?? 0) + quantity);
     }
 
     const added = await this.importRepository.manager.transaction(
       async (manager) => {
-        const drinks = await manager.find(Drink, {
+        const products = await manager.find(Product, {
           where: {
-            drinkId: In([...quantities.keys()]),
+            productId: In([...quantities.keys()]),
             warehouseId: record.warehouseId,
           },
         });
 
-        if (drinks.length !== quantities.size) {
-          throw new NotFoundException('A drink is not in this warehouse');
+        if (products.length !== quantities.size) {
+          throw new NotFoundException('A product is not in this warehouse');
         }
 
         const lines = await manager.find(PurchaseImportItem, {
@@ -291,16 +293,16 @@ export class PurchaseImportService {
         }
 
         // a line is added only once, otherwise the stock would be counted twice
-        if (lines.some((line) => line.appliedDrinkId !== null)) {
+        if (lines.some((line) => line.appliedProductId !== null)) {
           throw new ConflictException('A line was already added to the stock');
         }
 
-        for (const drink of drinks) {
+        for (const product of products) {
           await manager.increment(
-            Drink,
-            { drinkId: drink.drinkId },
+            Product,
+            { productId: product.productId },
             'quantity',
-            quantities.get(drink.drinkId)!,
+            quantities.get(product.productId)!,
           );
         }
 
@@ -308,7 +310,10 @@ export class PurchaseImportService {
           await manager.update(
             PurchaseImportItem,
             { purchaseImportItemId: item.purchaseImportItemId },
-            { appliedDrinkId: item.drinkId, appliedQuantity: item.quantity },
+            {
+              appliedProductId: item.productId,
+              appliedQuantity: item.quantity,
+            },
           );
         }
 
@@ -317,9 +322,9 @@ export class PurchaseImportService {
           appliedAt: new Date(),
         });
 
-        return drinks.map((drink) => ({
-          name: drink.name,
-          quantity: quantities.get(drink.drinkId)!,
+        return products.map((product) => ({
+          name: product.name,
+          quantity: quantities.get(product.productId)!,
         }));
       },
     );
@@ -332,7 +337,7 @@ export class PurchaseImportService {
       entityId: record.purchaseImportId,
       data: {
         title: record.title || record.fileName,
-        drinks: added.length,
+        products: added.length,
         units: added.reduce((sum, item) => sum + item.quantity, 0),
         items: added
           .slice(0, 5)
@@ -368,7 +373,7 @@ export class PurchaseImportService {
           .createQueryBuilder('item')
           .select('item.purchaseImportId', 'purchaseImportId')
           .addSelect('COUNT(*)', 'lines')
-          .addSelect('COUNT(item.appliedDrinkId)', 'applied')
+          .addSelect('COUNT(item.appliedProductId)', 'applied')
           .where('item.purchaseImportId IN (:...ids)', {
             ids: page.items.map((r) => r.purchaseImportId),
           })
@@ -405,7 +410,7 @@ export class PurchaseImportService {
   }
 
   /**
-   * One upload with all its lines and the drinks of its warehouse,
+   * One upload with all its lines and the products of its warehouse,
    * so the lines that were left out can be checked and added later
    */
   async findOne(purchaseImportId: number, user: User) {
@@ -415,9 +420,9 @@ export class PurchaseImportService {
       'warehouse',
     ]);
 
-    const drinks = await this.drinkRepository.find({
+    const products = await this.productRepository.find({
       where: { warehouseId: record.warehouseId },
-      order: { createdAt: 'DESC', drinkId: 'DESC' },
+      order: { createdAt: 'DESC', productId: 'DESC' },
     });
 
     return {
@@ -441,11 +446,11 @@ export class PurchaseImportService {
           purchaseImportItemId: item.purchaseImportItemId,
           name: item.nameOnDocument,
           quantity: item.quantity,
-          suggestedDrinkId: item.suggestedDrinkId,
-          appliedDrinkId: item.appliedDrinkId,
+          suggestedProductId: item.suggestedProductId,
+          appliedProductId: item.appliedProductId,
           appliedQuantity: item.appliedQuantity,
         })),
-      drinks: drinks.map(({ drinkId, name }) => ({ drinkId, name })),
+      products: products.map(({ productId, name }) => ({ productId, name })),
     };
   }
 

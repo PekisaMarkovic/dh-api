@@ -79,7 +79,7 @@ export class StatisticsService {
     const unpaid = Number(sums?.unpaid ?? 0);
 
     return {
-      // in cents, so 0.1 + 0.2 is 0.3; returned proformas put the drinks back, so they are not issued
+      // in cents, so 0.1 + 0.2 is 0.3; returned proformas put the products back, so they are not issued
       issued: (Math.round(paid * 100) + Math.round(unpaid * 100)) / 100,
       paid,
       unpaid,
@@ -146,10 +146,10 @@ export class StatisticsService {
   }
 
   /**
-   * The 10 drinks that brought the most money between the two days (proformas that
-   * were not returned), with the quantity. A deleted drink keeps the name from the proforma.
+   * The 10 products that brought the most money between the two days (proformas that
+   * were not returned), with the quantity. A deleted product keeps the name from the proforma.
    */
-  async getTopDrinks(user: User, { from, to }: DateRangeQueryDto) {
+  async getTopProducts(user: User, { from, to }: DateRangeQueryDto) {
     const rows: { name: string; quantity: string; amount: string }[] =
       await this.proformaRepository.query(
         `SELECT MAX(i.name) AS "name",
@@ -162,7 +162,7 @@ export class StatisticsService {
             AND ${ISSUED}
             AND p.created_at >= $1::date
             AND p.created_at < $2::date + 1
-          GROUP BY COALESCE(i.drink_id::text, i.name)
+          GROUP BY COALESCE(i.product_id::text, i.name)
           ORDER BY "amount" DESC, "name"
           LIMIT 10`,
         [from, to, user.companyId ?? -1],
@@ -176,7 +176,7 @@ export class StatisticsService {
   }
 
   /**
-   * The drinks that are low right now, the same as in the daily email
+   * The products that are low right now, the same as in the daily email
    */
   getLowStock(user: User) {
     return this.stockAlertsService.findLowStock(user.companyId ?? -1);

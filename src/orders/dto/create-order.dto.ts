@@ -24,12 +24,12 @@ const trim = ({ value }: { value: unknown }) =>
 export const MAX_ORDER_LINES = 50;
 export const MAX_ORDER_QUANTITY = 999;
 
-/** One drink of the cart: only what the buyer picked, the name and the price come from the database */
+/** One product of the cart: only what the buyer picked, the name and the price come from the database */
 export class CreateOrderItemDto {
   @ApiProperty({ example: 12 })
   @IsInt()
   @Min(1)
-  drinkId: number;
+  productId: number;
 
   @ApiProperty({ example: 2, minimum: 1, maximum: MAX_ORDER_QUANTITY })
   @IsInt()
@@ -84,8 +84,8 @@ export class CreateOrderDto {
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(MAX_ORDER_LINES)
-  @ArrayUnique((item: CreateOrderItemDto) => item.drinkId, {
-    message: 'every drink can be in the order only once',
+  @ArrayUnique((item: CreateOrderItemDto) => item.productId, {
+    message: 'every product can be in the order only once',
   })
   @ValidateNested({ each: true })
   @Type(() => CreateOrderItemDto)

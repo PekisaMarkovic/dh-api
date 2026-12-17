@@ -2,30 +2,30 @@ import { paginate } from 'nestjs-typeorm-paginate';
 import { Repository } from 'typeorm';
 import { CategoriesService } from '@/categories/services/categories.service';
 import { Client } from '@/clients/entities/client.entity';
-import { PublicDrinksService } from '@/clients/services/public-drinks.service';
-import { DrinkSort } from '@/drinks/dto/find-drinks.dto';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { PublicProductsService } from '@/clients/services/public-products.service';
+import { ProductSort } from '@/products/dto/find-products.dto';
+import { Product } from '@/products/entities/product.entity';
 
 jest.mock('nestjs-typeorm-paginate', () => ({
   ...jest.requireActual('nestjs-typeorm-paginate'),
   paginate: jest.fn(),
 }));
 
-describe('PublicDrinksService', () => {
+describe('PublicProductsService', () => {
   const client = { clientId: 'x', companyId: 4 } as Client;
-  const repository = {} as Repository<Drink>;
-  const categoriesService = { findWithDrinks: jest.fn() };
-  const service = new PublicDrinksService(
+  const repository = {} as Repository<Product>;
+  const categoriesService = { findWithProducts: jest.fn() };
+  const service = new PublicProductsService(
     repository,
     categoriesService as unknown as CategoriesService,
   );
 
   beforeEach(() => {
     (paginate as jest.Mock).mockReset();
-    categoriesService.findWithDrinks.mockReset();
+    categoriesService.findWithProducts.mockReset();
   });
 
-  it('should return only the drinks of the company of the client, by name', async () => {
+  it('should return only the products of the company of the client, by name', async () => {
     (paginate as jest.Mock).mockResolvedValue({ items: [], meta: {} });
 
     await service.findAll(client, { page: 1, limit: 10 });
@@ -35,14 +35,14 @@ describe('PublicDrinksService', () => {
       { page: 1, limit: 10 },
       {
         where: { companyId: 4, isHiddenOnWeb: false },
-        order: { name: 'ASC', drinkId: 'ASC' },
+        order: { name: 'ASC', productId: 'ASC' },
       },
     );
   });
 
   it.each([
-    [DrinkSort.PRICE_ASC, 'ASC'],
-    [DrinkSort.PRICE_DESC, 'DESC'],
+    [ProductSort.PRICE_ASC, 'ASC'],
+    [ProductSort.PRICE_DESC, 'DESC'],
   ])('should sort by price (%s)', async (sort, direction) => {
     (paginate as jest.Mock).mockResolvedValue({ items: [], meta: {} });
 
@@ -52,7 +52,7 @@ describe('PublicDrinksService', () => {
     expect(Object.entries(order)).toEqual([
       ['price', direction],
       ['name', 'ASC'],
-      ['drinkId', 'ASC'],
+      ['productId', 'ASC'],
     ]);
   });
 
@@ -67,37 +67,37 @@ describe('PublicDrinksService', () => {
     );
   });
 
-  it('should filter by several categories (any of them) with a subquery on drink_categories', async () => {
+  it('should filter by several categories (any of them) with a subquery on product_categories', async () => {
     (paginate as jest.Mock).mockResolvedValue({ items: [], meta: {} });
 
     await service.findAll(client, { page: 1, limit: 10, categoryIds: [3, 5] });
 
     const where = (paginate as jest.Mock).mock.calls[0][2].where;
     expect(where.companyId).toBe(4);
-    expect(where.drinkId.getSql('"drink_id"')).toBe(
-      '"drink_id" IN (SELECT "drink_id" FROM "drink_categories" WHERE "category_id" IN (:...categoryIds))',
+    expect(where.productId.getSql('"product_id"')).toBe(
+      '"product_id" IN (SELECT "product_id" FROM "product_categories" WHERE "category_id" IN (:...categoryIds))',
     );
-    expect(where.drinkId.objectLiteralParameters).toEqual({
+    expect(where.productId.objectLiteralParameters).toEqual({
       categoryIds: [3, 5],
     });
   });
 
-  it('should return the categories with drinks of the company of the client, only the id, name, slug and count', async () => {
-    categoriesService.findWithDrinks.mockResolvedValue([
+  it('should return the categories with products of the company of the client, only the id, name, slug and count', async () => {
+    categoriesService.findWithProducts.mockResolvedValue([
       {
         categoryId: 1,
         name: 'Pivo',
         slug: 'pivo',
         companyId: 4,
-        drinksCount: 12,
+        productsCount: 12,
       },
     ]);
 
     const result = await service.categories(client);
 
-    expect(categoriesService.findWithDrinks).toHaveBeenCalledWith(4);
+    expect(categoriesService.findWithProducts).toHaveBeenCalledWith(4);
     expect(result).toEqual([
-      { categoryId: 1, name: 'Pivo', slug: 'pivo', drinksCount: 12 },
+      { categoryId: 1, name: 'Pivo', slug: 'pivo', productsCount: 12 },
     ]);
   });
 
@@ -105,7 +105,7 @@ describe('PublicDrinksService', () => {
     (paginate as jest.Mock).mockResolvedValue({
       items: [
         {
-          drinkId: 1,
+          productId: 1,
           name: 'FANTA',
           price: 150,
           quantity: 24,
@@ -122,7 +122,7 @@ describe('PublicDrinksService', () => {
             key: 'secret/key',
           },
         },
-        { drinkId: 2, name: 'COLA', price: 100, quantity: 0, image: null },
+        { productId: 2, name: 'COLA', price: 100, quantity: 0, image: null },
       ],
       meta: { totalPages: 1 },
     });
@@ -131,7 +131,7 @@ describe('PublicDrinksService', () => {
 
     expect(result.items).toEqual([
       {
-        drinkId: 1,
+        productId: 1,
         name: 'FANTA',
         description: null,
         price: 150,
@@ -144,7 +144,7 @@ describe('PublicDrinksService', () => {
         },
       },
       {
-        drinkId: 2,
+        productId: 2,
         name: 'COLA',
         description: null,
         price: 100,

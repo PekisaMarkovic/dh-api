@@ -81,7 +81,7 @@ export class ProformasController {
   @Post(':proformaId/return')
   @Roles(ClientRoleEnums.SUPER_ADMIN, ClientRoleEnums.ADMIN)
   @ApiOperation({
-    summary: 'Put the drinks of the proforma back on the stock (only once)',
+    summary: 'Put the products of the proforma back on the stock (only once)',
   })
   returnToStock(
     @Param('proformaId', ParseIntPipe) proformaId: number,
@@ -93,7 +93,7 @@ export class ProformasController {
   @Post(':proformaId/pay')
   @Roles(ClientRoleEnums.SUPER_ADMIN, ClientRoleEnums.ADMIN)
   @ApiOperation({
-    summary: 'Mark an active proforma as paid, the drinks stay off the stock',
+    summary: 'Mark an active proforma as paid, the products stay off the stock',
   })
   markPaid(
     @Param('proformaId', ParseIntPipe) proformaId: number,
@@ -104,7 +104,7 @@ export class ProformasController {
 
   @Post()
   @ApiOperation({
-    summary: 'Create a proforma from drinks of one warehouse',
+    summary: 'Create a proforma from products of one warehouse',
   })
   create(@Body() dto: CreateProformaDto, @CurrentUser() user: User) {
     return this.proformasService.create(dto, user);

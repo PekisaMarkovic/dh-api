@@ -41,7 +41,8 @@ export class PurchaseImportController {
 
   @Post('parse')
   @ApiOperation({
-    summary: 'Read drinks and quantities from an image or a PDF, saves nothing',
+    summary:
+      'Read products and quantities from an image or a PDF, saves nothing',
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({

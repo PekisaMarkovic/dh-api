@@ -37,7 +37,7 @@ export class CategoriesController {
   @Get()
   @ApiOperation({
     summary:
-      'All the categories of a company sorted by name, with the number of their drinks (drinksCount)',
+      'All the categories of a company sorted by name, with the number of their products (productsCount)',
   })
   @ApiQuery({ name: 'companyId', required: false, type: Number })
   findAll(
@@ -52,7 +52,7 @@ export class CategoriesController {
 
   @Post()
   @Roles(ClientRoleEnums.SUPER_ADMIN, ClientRoleEnums.ADMIN)
-  @ApiOperation({ summary: 'Create a category of drinks' })
+  @ApiOperation({ summary: 'Create a category of products' })
   create(@Body() dto: CreateCategoryDto, @CurrentUser() user: User) {
     return this.categoriesService.create(dto, user);
   }
@@ -71,7 +71,8 @@ export class CategoriesController {
   @Delete(':categoryId')
   @Roles(ClientRoleEnums.SUPER_ADMIN, ClientRoleEnums.ADMIN)
   @ApiOperation({
-    summary: 'Soft delete a category, its drinks stay but are no longer in it',
+    summary:
+      'Soft delete a category, its products stay but are no longer in it',
   })
   remove(
     @Param('categoryId', ParseIntPipe) categoryId: number,

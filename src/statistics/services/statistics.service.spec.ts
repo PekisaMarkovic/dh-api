@@ -152,13 +152,13 @@ describe('StatisticsService', () => {
     });
   });
 
-  describe('getTopDrinks', () => {
-    it('should return the 10 drinks of the company with numbers', async () => {
+  describe('getTopProducts', () => {
+    it('should return the 10 products of the company with numbers', async () => {
       query.mockResolvedValue([
         { name: 'TUBORG 0.33L', quantity: '50', amount: '125.50' },
       ]);
 
-      const result = await service.getTopDrinks(user, {
+      const result = await service.getTopProducts(user, {
         from: '2026-11-01',
         to: '2026-11-30',
       });
@@ -175,7 +175,7 @@ describe('StatisticsService', () => {
   });
 
   describe('getLowStock', () => {
-    it('should return the low drinks of the company of the user', async () => {
+    it('should return the low products of the company of the user', async () => {
       const low = { critical: [], warning: [] };
       stockAlertsService.findLowStock.mockResolvedValue(low);
 

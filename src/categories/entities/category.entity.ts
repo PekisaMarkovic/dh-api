@@ -11,8 +11,8 @@ import { AuditEntity } from '@/common/entities/audit.entity';
 import { Company } from '@/companies/entities/company.entity';
 
 /**
- * A category of drinks (Pivo, Vino, Žestoka pića...). Every company has its own categories,
- * a drink can be in several of them (drink_categories), the menu of the site is filtered by them.
+ * A category of products (Pivo, Vino, Žestoka pića...). Every company has its own categories,
+ * a product can be in several of them (product_categories), the menu of the site is filtered by them.
  */
 // the name is unique inside a company, a deleted category gives its name free again
 @Index('UQ_categories_company_name', ['companyId', 'name'], {

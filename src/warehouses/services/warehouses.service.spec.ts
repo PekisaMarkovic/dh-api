@@ -40,7 +40,7 @@ describe('WarehousesService', () => {
       name: 'Magacin 1',
       companyId: 1,
       isDefault: false,
-      drinks: [],
+      products: [],
       ...overrides,
     }) as Warehouse;
 
@@ -119,7 +119,7 @@ describe('WarehousesService', () => {
       expect(warehouseRepository.find).not.toHaveBeenCalled();
     });
 
-    it('should add the number of the drinks and the value of the stock to every warehouse', async () => {
+    it('should add the number of the products and the value of the stock to every warehouse', async () => {
       warehouseRepository.find.mockResolvedValue([
         warehouse({ warehouseId: 1 }),
         warehouse({ warehouseId: 2, name: 'Magacin 2' }),
@@ -132,7 +132,7 @@ describe('WarehousesService', () => {
         getRawMany: jest
           .fn()
           .mockResolvedValue([
-            { warehouseId: 1, drinksCount: '4', totalValueCents: '150000' },
+            { warehouseId: 1, productsCount: '4', totalValueCents: '150000' },
           ]),
       };
       warehouseRepository.manager.createQueryBuilder.mockReturnValue(builder);
@@ -142,13 +142,13 @@ describe('WarehousesService', () => {
       expect(result).toEqual([
         expect.objectContaining({
           warehouseId: 1,
-          drinksCount: 4,
+          productsCount: 4,
           totalValueCents: 150000,
         }),
-        // a warehouse without drinks has no row in the statistics
+        // a warehouse without products has no row in the statistics
         expect.objectContaining({
           warehouseId: 2,
-          drinksCount: 0,
+          productsCount: 0,
           totalValueCents: 0,
         }),
       ]);
@@ -272,19 +272,19 @@ describe('WarehousesService', () => {
       expect(transactionRepository.update).not.toHaveBeenCalled();
     });
 
-    it('should not save the drinks of the warehouse', async () => {
+    it('should not save the products of the warehouse', async () => {
       warehouseRepository.findOne.mockResolvedValue(warehouse());
 
       await service.update(1, { name: 'Novi naziv' }, user);
 
       expect(transactionRepository.save).toHaveBeenCalledWith(
-        expect.not.objectContaining({ drinks: expect.anything() }),
+        expect.not.objectContaining({ products: expect.anything() }),
       );
     });
   });
 
   describe('remove', () => {
-    it('should throw ConflictException when the warehouse still has drinks', async () => {
+    it('should throw ConflictException when the warehouse still has products', async () => {
       warehouseRepository.findOne.mockResolvedValue(warehouse());
       warehouseRepository.manager.count.mockResolvedValue(3);
 

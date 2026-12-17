@@ -19,7 +19,7 @@ import {
   CreateCustomerDto,
   UpdateCustomerDto,
 } from '@/customers/dto/customer.dto';
-import { FindCustomerDrinksDto } from '@/customers/dto/find-customer-drinks.dto';
+import { FindCustomerProductsDto } from '@/customers/dto/find-customer-products.dto';
 import { RequireFeature } from '@/features/decorators/require-feature.decorator';
 import { FeatureEnum } from '@/features/feature.enum';
 
@@ -55,16 +55,16 @@ export class CustomersController {
     return this.customersService.findOne(customerId, user);
   }
 
-  @Get(':customerId/drinks')
+  @Get(':customerId/products')
   @ApiOperation({
-    summary: 'Drinks on the proformas of a customer, summed per drink',
+    summary: 'Products on the proformas of a customer, summed per product',
   })
-  findDrinks(
+  findProducts(
     @Param('customerId', ParseIntPipe) customerId: number,
-    @Query() query: FindCustomerDrinksDto,
+    @Query() query: FindCustomerProductsDto,
     @CurrentUser() user: User,
   ) {
-    return this.customersService.findDrinks(customerId, query.status, user);
+    return this.customersService.findProducts(customerId, query.status, user);
   }
 
   @Post()

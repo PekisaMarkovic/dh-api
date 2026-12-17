@@ -30,13 +30,13 @@ export class PackagingController {
   constructor(private readonly packagingService: PackagingService) {}
 
   @Get()
-  @ApiOperation({ summary: 'A page of the drinks with returnable packaging' })
+  @ApiOperation({ summary: 'A page of the products with returnable packaging' })
   findAll(@CurrentUser() user: User, @Query() query: PaginationQueryDto) {
     return this.packagingService.findAll(user, query);
   }
 
   @Get('options')
-  @ApiOperation({ summary: 'The drinks that can still be added' })
+  @ApiOperation({ summary: 'The products that can still be added' })
   findOptions(@CurrentUser() user: User) {
     return this.packagingService.findOptions(user);
   }
@@ -48,7 +48,7 @@ export class PackagingController {
   }
 
   @Get('balances/filters')
-  @ApiOperation({ summary: 'The buyers and drinks of the balances' })
+  @ApiOperation({ summary: 'The buyers and products of the balances' })
   findBalanceFilters(@CurrentUser() user: User) {
     return this.packagingService.findBalanceFilters(user);
   }
@@ -62,18 +62,18 @@ export class PackagingController {
 
   @Post()
   @Roles(ClientRoleEnums.SUPER_ADMIN, ClientRoleEnums.ADMIN)
-  @ApiOperation({ summary: 'A drink gets returnable packaging' })
+  @ApiOperation({ summary: 'A product gets returnable packaging' })
   add(@Body() dto: AddPackagingDto, @CurrentUser() user: User) {
-    return this.packagingService.setPackaging(dto.drinkId, true, user);
+    return this.packagingService.setPackaging(dto.productId, true, user);
   }
 
-  @Delete(':drinkId')
+  @Delete(':productId')
   @Roles(ClientRoleEnums.SUPER_ADMIN, ClientRoleEnums.ADMIN)
-  @ApiOperation({ summary: 'A drink no longer has returnable packaging' })
+  @ApiOperation({ summary: 'A product no longer has returnable packaging' })
   remove(
-    @Param('drinkId', ParseIntPipe) drinkId: number,
+    @Param('productId', ParseIntPipe) productId: number,
     @CurrentUser() user: User,
   ) {
-    return this.packagingService.setPackaging(drinkId, false, user);
+    return this.packagingService.setPackaging(productId, false, user);
   }
 }

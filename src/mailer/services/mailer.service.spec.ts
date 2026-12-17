@@ -156,7 +156,7 @@ describe('MailerService', () => {
       expect(mailTo('bojan@drinkhouse.rs')?.subject).toMatch(/stock overview/);
     });
 
-    it('should say in the subject how many drinks are low', async () => {
+    it('should say in the subject how many products are low', async () => {
       await service.sendStockDigestMail({
         recipients: [recipients[1]],
         critical: [item(), item({ name: 'X' })],
@@ -178,7 +178,7 @@ describe('MailerService', () => {
       expect(brevoService.send.mock.calls[0][0].subject).toContain('all good');
     });
 
-    it('should show the drinks of both tables with their stock and their limit', async () => {
+    it('should show the products of both tables with their stock and their limit', async () => {
       await service.sendStockDigestMail({
         recipients: [recipients[1]],
         critical: [item()],
@@ -208,7 +208,7 @@ describe('MailerService', () => {
       expect(html).toContain('A &amp; B');
     });
 
-    it('should show a dash for a drink without a code', async () => {
+    it('should show a dash for a product without a code', async () => {
       await service.sendStockDigestMail({
         recipients: [recipients[1]],
         critical: [item({ code: '' })],
@@ -220,7 +220,7 @@ describe('MailerService', () => {
       );
     });
 
-    it('should link to the drinks of the dashboard', async () => {
+    it('should link to the products of the dashboard', async () => {
       await service.sendStockDigestMail({
         recipients: [recipients[1]],
         critical: [item()],
@@ -228,7 +228,7 @@ describe('MailerService', () => {
       });
 
       expect(brevoService.send.mock.calls[0][0].html).toContain(
-        'https://app.drinkhouse.rs/drinks',
+        'https://app.drinkhouse.rs/products',
       );
     });
 
@@ -296,7 +296,7 @@ describe('MailerService', () => {
       );
     });
 
-    it('should write the day, the drinks, the amounts and the total', async () => {
+    it('should write the day, the products, the amounts and the total', async () => {
       await service.sendOrderMails(order);
 
       const html = mailTo('petar@example.com')!.html;
@@ -319,7 +319,7 @@ describe('MailerService', () => {
       );
     });
 
-    it('should escape what the buyer typed and the names of the drinks', async () => {
+    it('should escape what the buyer typed and the names of the products', async () => {
       await service.sendOrderMails(order);
 
       for (const address of ['ana@dh.rs', 'petar@example.com']) {
@@ -352,7 +352,7 @@ describe('MailerService', () => {
       reason: 'Nemamo <b>više</b> na stanju.',
     };
 
-    it('should send the buyer the reason, the day, the address and the drinks', async () => {
+    it('should send the buyer the reason, the day, the address and the products', async () => {
       await service.sendOrderCancelledMail(cancelled);
 
       const mail = mailTo('petar@example.com')!;

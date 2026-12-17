@@ -23,7 +23,7 @@ import {
   ClientImageSlot,
 } from '@/clients/website.constants';
 import { PaginationQueryDto } from '@/common/dto/pagination-query.dto';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { SiteRevalidationService } from '@/clients/services/site-revalidation.service';
 import { ImageOptimizerService } from '@/storage/services/image-optimizer.service';
 import { ImagesService } from '@/storage/services/images.service';
@@ -58,8 +58,8 @@ export interface WebsitePageDto {
 }
 
 export type WebsiteSectionDto = Section & {
-  /** the picked recommended drinks with their names and images (only for the recommended drinks) */
-  drinks: { drinkId: number; name: string; imageUrl: string | null }[];
+  /** the picked recommended products with their names and images (only for the recommended products) */
+  products: { productId: number; name: string; imageUrl: string | null }[];
 };
 
 /** The site as the dashboard gets it: the general info, every page with its sections and every section of the site */
@@ -78,8 +78,8 @@ export class WebsiteService {
     private readonly clientRepository: Repository<Client>,
     @InjectRepository(ClientContactedBy)
     private readonly contactRepository: Repository<ClientContactedBy>,
-    @InjectRepository(Drink)
-    private readonly drinkRepository: Repository<Drink>,
+    @InjectRepository(Product)
+    private readonly productRepository: Repository<Product>,
     @InjectRepository(Page)
     private readonly pageRepository: Repository<Page>,
     @InjectRepository(Section)
@@ -128,7 +128,7 @@ export class WebsiteService {
           }),
         ),
       })),
-      sections: await this.withDrinks(client.companyId, sections),
+      sections: await this.withProducts(client.companyId, sections),
       completeness: getCompleteness(client, pages),
     };
   }
@@ -189,28 +189,32 @@ export class WebsiteService {
     });
   }
 
-  /** The names and images of the picked drinks of every recommended drinks section, in the picked order (a deleted drink is skipped) */
-  private async withDrinks(
+  /** The names and images of the picked products of every recommended products section, in the picked order (a deleted product is skipped) */
+  private async withProducts(
     companyId: number,
     sections: Section[],
   ): Promise<WebsiteSectionDto[]> {
-    const ids = sections.flatMap((section) => section.content?.drinkIds ?? []);
-    const drinks = ids.length
-      ? await this.drinkRepository.find({
-          where: { drinkId: In(ids), companyId },
+    const ids = sections.flatMap(
+      (section) => section.content?.productIds ?? [],
+    );
+    const products = ids.length
+      ? await this.productRepository.find({
+          where: { productId: In(ids), companyId },
         })
       : [];
-    const byId = new Map(drinks.map((drink) => [drink.drinkId, drink]));
+    const byId = new Map(
+      products.map((product) => [product.productId, product]),
+    );
 
     return sections.map((section) => ({
       ...section,
-      drinks: (section.content?.drinkIds ?? [])
+      products: (section.content?.productIds ?? [])
         .map((id) => byId.get(id))
-        .filter((drink): drink is Drink => !!drink)
-        .map((drink) => ({
-          drinkId: drink.drinkId,
-          name: drink.name,
-          imageUrl: drink.image?.url ?? null,
+        .filter((product): product is Product => !!product)
+        .map((product) => ({
+          productId: product.productId,
+          name: product.name,
+          imageUrl: product.image?.url ?? null,
         })),
     }));
   }

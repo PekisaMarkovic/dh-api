@@ -10,8 +10,8 @@ import { moneyTransformer } from '@/common/helpers/money.helpers';
 import { Order } from '@/orders/entities/order.entity';
 
 /**
- * One line of an order. The name, the code and the price are copied from the drink when the order comes,
- * so the order does not change when the drink is edited or deleted later.
+ * One line of an order. The name, the code and the price are copied from the product when the order comes,
+ * so the order does not change when the product is edited or deleted later.
  */
 @Entity({ name: 'order_items' })
 export class OrderItem {
@@ -35,10 +35,10 @@ export class OrderItem {
 
   @ApiProperty({
     nullable: true,
-    description: 'null when the drink was deleted later',
+    description: 'null when the product was deleted later',
   })
-  @Column({ name: 'drink_id', type: 'int', nullable: true })
-  drinkId: number | null;
+  @Column({ name: 'product_id', type: 'int', nullable: true })
+  productId: number | null;
 
   @ApiProperty({ nullable: true })
   @Column({ type: 'varchar', length: 50, nullable: true })

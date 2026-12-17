@@ -18,7 +18,7 @@ describe('AllExceptionsFilter', () => {
   const host = {
     switchToHttp: () => ({
       getResponse: () => ({ status }),
-      getRequest: () => ({ method: 'POST', url: '/api/drinks' }),
+      getRequest: () => ({ method: 'POST', url: '/api/products' }),
     }),
   } as unknown as ArgumentsHost;
 
@@ -41,14 +41,14 @@ describe('AllExceptionsFilter', () => {
 
   describe('errors of http', () => {
     it('should answer with the status, the message and the path of the request', () => {
-      filter.catch(new NotFoundException('Drink not found'), host);
+      filter.catch(new NotFoundException('Product not found'), host);
 
       expect(status).toHaveBeenCalledWith(404);
       expect(bodyOf()).toEqual({
         statusCode: 404,
         error: 'Not Found',
-        message: 'Drink not found',
-        path: '/api/drinks',
+        message: 'Product not found',
+        path: '/api/products',
         timestamp: expect.any(String),
       });
     });
@@ -81,7 +81,9 @@ describe('AllExceptionsFilter', () => {
 
     it('should not return the list of errors when there is only a message', () => {
       filter.catch(
-        new ConflictException('A drink with this article code already exists.'),
+        new ConflictException(
+          'A product with this article code already exists.',
+        ),
         host,
       );
 
@@ -159,7 +161,7 @@ describe('AllExceptionsFilter', () => {
       filter.catch(new Error('boom'), host);
 
       expect(Logger.prototype.error).toHaveBeenCalledWith(
-        'POST /api/drinks',
+        'POST /api/products',
         expect.stringContaining('boom'),
       );
     });
@@ -169,7 +171,7 @@ describe('AllExceptionsFilter', () => {
 
       expect(status).toHaveBeenCalledWith(500);
       expect(Logger.prototype.error).toHaveBeenCalledWith(
-        'POST /api/drinks',
+        'POST /api/products',
         'just a text',
       );
     });

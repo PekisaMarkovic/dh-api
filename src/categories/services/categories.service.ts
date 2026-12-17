@@ -15,8 +15,8 @@ import { slugify } from '@/common/helpers';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { User } from '@/users/entities/user.entity';
 
-/** A category with the number of its drinks (a deleted drink is not counted) */
-export type CategoryWithCount = Category & { drinksCount: number };
+/** A category with the number of its products (a deleted product is not counted) */
+export type CategoryWithCount = Category & { productsCount: number };
 
 @Injectable()
 export class CategoriesService {
@@ -26,7 +26,7 @@ export class CategoriesService {
     private readonly companiesService: CompaniesService,
   ) {}
 
-  /** The categories of a company, newest first, with the number of their drinks */
+  /** The categories of a company, newest first, with the number of their products */
   async findAll(
     user: User,
     requestedCompanyId?: number,
@@ -42,11 +42,11 @@ export class CategoriesService {
     return this.withCounts(companyId);
   }
 
-  /** The categories of a company with at least one drink shown on the site: the filter of its menu */
-  async findWithDrinks(companyId: number): Promise<CategoryWithCount[]> {
+  /** The categories of a company with at least one product shown on the site: the filter of its menu */
+  async findWithProducts(companyId: number): Promise<CategoryWithCount[]> {
     const categories = await this.withCounts(companyId, true);
 
-    return categories.filter((category) => category.drinksCount > 0);
+    return categories.filter((category) => category.productsCount > 0);
   }
 
   async findOne(categoryId: number, user: User) {
@@ -120,7 +120,7 @@ export class CategoriesService {
     return this.categoryRepository.save(category);
   }
 
-  /** Soft deletes the category, its drinks stay but are no longer in it */
+  /** Soft deletes the category, its products stay but are no longer in it */
   async remove(categoryId: number, user: User) {
     const category = await this.findOne(categoryId, user);
 
@@ -128,7 +128,7 @@ export class CategoriesService {
       await manager
         .createQueryBuilder()
         .delete()
-        .from('drink_categories')
+        .from('product_categories')
         .where('category_id = :categoryId', { categoryId })
         .execute();
       await manager.getRepository(Category).softDelete({ categoryId });
@@ -156,12 +156,12 @@ export class CategoriesService {
     const counts = await this.categoryRepository.manager
       .createQueryBuilder()
       .select('dc.category_id', 'categoryId')
-      .addSelect('COUNT(*)', 'drinksCount')
-      .from('drink_categories', 'dc')
+      .addSelect('COUNT(*)', 'productsCount')
+      .from('product_categories', 'dc')
       .innerJoin(
-        'drinks',
+        'products',
         'd',
-        `d.drink_id = dc.drink_id AND d.deleted_at IS NULL${
+        `d.product_id = dc.product_id AND d.deleted_at IS NULL${
           onlyOnWeb ? ' AND d.is_hidden_on_web = false' : ''
         }`,
       )
@@ -169,15 +169,15 @@ export class CategoriesService {
         ids: categories.map((c) => c.categoryId),
       })
       .groupBy('dc.category_id')
-      .getRawMany<{ categoryId: number; drinksCount: string }>();
+      .getRawMany<{ categoryId: number; productsCount: string }>();
 
     const byId = new Map(
-      counts.map((c) => [Number(c.categoryId), Number(c.drinksCount)]),
+      counts.map((c) => [Number(c.categoryId), Number(c.productsCount)]),
     );
 
     return categories.map((category) => ({
       ...category,
-      drinksCount: byId.get(category.categoryId) ?? 0,
+      productsCount: byId.get(category.categoryId) ?? 0,
     }));
   }
 

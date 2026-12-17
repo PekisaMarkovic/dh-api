@@ -16,7 +16,7 @@ export class FindBalancesDto extends PaginationQueryDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  drinkId?: number;
+  productId?: number;
 
   @ApiPropertyOptional({ description: 'Only what this customer owes' })
   @IsOptional()

@@ -1,6 +1,6 @@
 import { SectionType } from '@/clients/website.types';
 
-/** The address of the home page and of the drinks menu. Every site has both, they can not be deleted or moved */
+/** The address of the home page and of the products menu. Every site has both, they can not be deleted or moved */
 export const HOME_SLUG = '';
 export const MENU_SLUG = 'karta-pica';
 /** the addresses the site already uses for something else */
@@ -83,14 +83,14 @@ export const SEO_FOLDER = 'seo';
 // shared pictures are 1200 x 630
 export const SEO_MAX_SIDE = 1200;
 
-export const MAX_FEATURED_DRINKS = 10;
+export const MAX_FEATURED_PRODUCTS = 10;
 export const MAX_FAQ_ITEMS = 20;
 export const MAX_PICKED_CATEGORIES = 12;
-/** how many drinks the "from our offer" section shows when none were picked (even, the site shows them in pairs) */
-export const DEFAULT_FEATURED_DRINKS = 6;
+/** how many products the "from our offer" section shows when none were picked (even, the site shows them in pairs) */
+export const DEFAULT_FEATURED_PRODUCTS = 6;
 
-/** The site shows the recommended drinks in pairs: an odd list loses its last drink (a single drink stays) */
-export const evenFeatured = <T>(drinks: T[]): T[] =>
-  drinks.length > 1
-    ? drinks.slice(0, drinks.length - (drinks.length % 2))
-    : drinks;
+/** The site shows the recommended products in pairs: an odd list loses its last product (a single product stays) */
+export const evenFeatured = <T>(products: T[]): T[] =>
+  products.length > 1
+    ? products.slice(0, products.length - (products.length % 2))
+    : products;

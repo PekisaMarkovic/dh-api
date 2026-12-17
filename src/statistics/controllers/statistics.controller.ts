@@ -36,19 +36,19 @@ export class StatisticsController {
     return this.statisticsService.getSalesTrend(user, query);
   }
 
-  @Get('top-drinks')
+  @Get('top-products')
   @RequireFeature(FeatureEnum.PROFORMAS)
   @ApiOperation({
-    summary: 'The 10 drinks that brought the most money between two days',
+    summary: 'The 10 products that brought the most money between two days',
   })
-  getTopDrinks(@CurrentUser() user: User, @Query() query: DateRangeQueryDto) {
-    return this.statisticsService.getTopDrinks(user, query);
+  getTopProducts(@CurrentUser() user: User, @Query() query: DateRangeQueryDto) {
+    return this.statisticsService.getTopProducts(user, query);
   }
 
   @Get('low-stock')
-  @RequireFeature(FeatureEnum.DRINKS)
+  @RequireFeature(FeatureEnum.PRODUCTS)
   @ApiOperation({
-    summary: 'The drinks that are low right now: critical (red) and warning',
+    summary: 'The products that are low right now: critical (red) and warning',
   })
   getLowStock(@CurrentUser() user: User) {
     return this.statisticsService.getLowStock(user);

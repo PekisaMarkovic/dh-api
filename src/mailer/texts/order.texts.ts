@@ -36,7 +36,7 @@ export const ORDER_TEXTS = {
   buyer: 'Kupac',
   email: 'Email',
   phone: 'Telefon',
-  drink: 'Piće',
+  product: 'Piće',
   quantity: 'Kol.',
   price: 'Cena',
   amount: 'Iznos',

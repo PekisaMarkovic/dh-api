@@ -52,28 +52,30 @@ describe('match.helpers', () => {
   });
 
   describe('findBestMatch', () => {
-    const drinks = [
-      { drinkId: 1, name: 'FANTA 0.25L LIM' },
-      { drinkId: 2, name: 'FANTA 1.5L' },
-      { drinkId: 3, name: 'TUBORG 0.33L' },
+    const products = [
+      { productId: 1, name: 'FANTA 0.25L LIM' },
+      { productId: 2, name: 'FANTA 1.5L' },
+      { productId: 3, name: 'TUBORG 0.33L' },
     ];
 
-    it('should return the drink with the most similar name', () => {
-      expect(findBestMatch('Fanta 1,5L', drinks)).toBe(drinks[1]);
+    it('should return the product with the most similar name', () => {
+      expect(findBestMatch('Fanta 1,5L', products)).toBe(products[1]);
     });
 
-    it('should return null when no drink is similar enough', () => {
-      expect(findBestMatch('HENNESSY VS 0.7L', drinks)).toBeNull();
+    it('should return null when no product is similar enough', () => {
+      expect(findBestMatch('HENNESSY VS 0.7L', products)).toBeNull();
     });
 
-    it('should return null when there are no drinks', () => {
+    it('should return null when there are no products', () => {
       expect(findBestMatch('FANTA 1.5L', [])).toBeNull();
     });
 
     it('should respect the minimal score', () => {
       // 1 of 3 words is shared: 0.33, below the default 0.6 but above 0.3
-      expect(findBestMatch('FANTA 2L LIM', [drinks[1]])).toBeNull();
-      expect(findBestMatch('FANTA 2L LIM', [drinks[1]], 0.3)).toBe(drinks[1]);
+      expect(findBestMatch('FANTA 2L LIM', [products[1]])).toBeNull();
+      expect(findBestMatch('FANTA 2L LIM', [products[1]], 0.3)).toBe(
+        products[1],
+      );
     });
   });
 });

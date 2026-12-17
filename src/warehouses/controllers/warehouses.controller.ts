@@ -48,7 +48,7 @@ export class WarehousesController {
   }
 
   @Get(':warehouseId')
-  @ApiOperation({ summary: 'Get a warehouse with its drinks' })
+  @ApiOperation({ summary: 'Get a warehouse with its products' })
   findOne(
     @Param('warehouseId', ParseIntPipe) warehouseId: number,
     @CurrentUser() user: User,
@@ -77,7 +77,7 @@ export class WarehousesController {
   @Delete(':warehouseId')
   @Roles(ClientRoleEnums.SUPER_ADMIN, ClientRoleEnums.ADMIN)
   @ApiOperation({
-    summary: 'Soft delete a warehouse, only allowed when it has no drinks',
+    summary: 'Soft delete a warehouse, only allowed when it has no products',
   })
   remove(
     @Param('warehouseId', ParseIntPipe) warehouseId: number,

@@ -16,9 +16,9 @@ describe('GroqProvider', () => {
   };
   const image = { ...pdf, mimetype: 'image/png', originalname: 'petar.png' };
 
-  const drinks = [
-    { drinkId: 128, name: 'Fanta 1.5L' },
-    { drinkId: 2, name: 'Tuborg 0.33L' },
+  const products = [
+    { productId: 128, name: 'Fanta 1.5L' },
+    { productId: 2, name: 'Tuborg 0.33L' },
   ];
 
   const answer = (body: unknown, finish_reason = 'stop') => ({
@@ -38,10 +38,10 @@ describe('GroqProvider', () => {
     expect(Groq).toHaveBeenCalledWith({ apiKey: 'secret-key' });
   });
 
-  it('should send an image inline, with the drinks, to the chosen model', async () => {
+  it('should send an image inline, with the products, to the chosen model', async () => {
     create.mockResolvedValue(answer({ items: [] }));
 
-    await provider.extractPurchaseItems(image, drinks);
+    await provider.extractPurchaseItems(image, products);
 
     const request = create.mock.calls[0][0];
     expect(request.model).toBe('groq-test-model');
@@ -56,7 +56,7 @@ describe('GroqProvider', () => {
   it('should send a PDF as its text', async () => {
     create.mockResolvedValue(answer({ items: [] }));
 
-    await provider.extractPurchaseItems(pdf, drinks);
+    await provider.extractPurchaseItems(pdf, products);
 
     const [instruction] = create.mock.calls[0][0].messages[0].content;
     expect(instruction.text).toContain('Document text:\nFANTA 2');
@@ -65,7 +65,7 @@ describe('GroqProvider', () => {
   it('should throw when a PDF has no text, so a scan is not taken for an empty document', async () => {
     (pdfParse as unknown as jest.Mock).mockResolvedValue({ text: '  ' });
 
-    await expect(provider.extractPurchaseItems(pdf, drinks)).rejects.toThrow(
+    await expect(provider.extractPurchaseItems(pdf, products)).rejects.toThrow(
       'no text',
     );
     expect(create).not.toHaveBeenCalled();
@@ -77,15 +77,19 @@ describe('GroqProvider', () => {
       documentType: 'Predracun',
       documentNumber: '40/26',
       items: [
-        { name: 'FANTA 1.5L', quantity: 2, drinkId: 128 },
-        { name: 'TUBORG 0.33L', quantity: 48, drinkId: 2 },
+        { name: 'FANTA 1.5L', quantity: 2, productId: 128 },
+        { name: 'TUBORG 0.33L', quantity: 48, productId: 2 },
       ],
     };
     create.mockResolvedValue(answer(raw));
 
-    await expect(provider.extractPurchaseItems(image, drinks)).resolves.toEqual(
-      { title: 'PRIVATNA ZURKA Predracun 40/26', items: raw.items, raw },
-    );
+    await expect(
+      provider.extractPurchaseItems(image, products),
+    ).resolves.toEqual({
+      title: 'PRIVATNA ZURKA Predracun 40/26',
+      items: raw.items,
+      raw,
+    });
   });
 
   it('should clean the lines that the model got wrong', async () => {
@@ -99,17 +103,17 @@ describe('GroqProvider', () => {
       }),
     );
 
-    const { items } = await provider.extractPurchaseItems(image, drinks);
+    const { items } = await provider.extractPurchaseItems(image, products);
 
-    expect(items).toEqual([{ name: 'FANTA', quantity: 2, drinkId: null }]);
+    expect(items).toEqual([{ name: 'FANTA', quantity: 2, productId: null }]);
   });
 
   it('should return no lines when the model sends no text', async () => {
     create.mockResolvedValue({ choices: [{ message: { content: null } }] });
 
-    await expect(provider.extractPurchaseItems(image, drinks)).resolves.toEqual(
-      expect.objectContaining({ items: [], title: null }),
-    );
+    await expect(
+      provider.extractPurchaseItems(image, products),
+    ).resolves.toEqual(expect.objectContaining({ items: [], title: null }));
   });
 
   it('should throw when the model does not send JSON, so it is not taken for an empty document', async () => {
@@ -118,23 +122,23 @@ describe('GroqProvider', () => {
     });
 
     await expect(
-      provider.extractPurchaseItems(image, drinks),
+      provider.extractPurchaseItems(image, products),
     ).rejects.toMatchObject({ rawText: 'Sorry, I can not read this' });
   });
 
   it('should throw when the answer was cut, so no line is lost without a word', async () => {
     create.mockResolvedValue(answer({ items: [] }, 'length'));
 
-    await expect(provider.extractPurchaseItems(image, drinks)).rejects.toThrow(
-      'length',
-    );
+    await expect(
+      provider.extractPurchaseItems(image, products),
+    ).rejects.toThrow('length');
   });
 
   it('should throw the error of the model as it is, so the status can be read', async () => {
     const error = Object.assign(new Error('overloaded'), { status: 503 });
     create.mockRejectedValue(error);
 
-    await expect(provider.extractPurchaseItems(image, drinks)).rejects.toBe(
+    await expect(provider.extractPurchaseItems(image, products)).rejects.toBe(
       error,
     );
   });

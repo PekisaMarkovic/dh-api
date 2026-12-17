@@ -2,7 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEnum, IsOptional } from 'class-validator';
 import { ProformaStatusEnums } from '@/proformas/enums/proforma-status.enum';
 
-export class FindCustomerDrinksDto {
+export class FindCustomerProductsDto {
   @ApiPropertyOptional({
     enum: ProformaStatusEnums,
     default: ProformaStatusEnums.ACTIVE,

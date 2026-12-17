@@ -5,5 +5,5 @@ export const AI_MODEL = 'qwen/qwen3.8-27b';
 export const AI_MAX_CONCURRENT_REQUESTS = 2;
 export const AI_MAX_RETRIES = 3;
 export const AI_RETRY_BASE_DELAY_MS = 1000;
-// Photos of documents are shrunk to this (WebP) before they go to the AI; bigger than the 1200 of the drinks so small print stays readable
+// Photos of documents are shrunk to this (WebP) before they go to the AI; bigger than the 1200 of the products so small print stays readable
 export const AI_IMAGE_MAX_SIDE = 2000;

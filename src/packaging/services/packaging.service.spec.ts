@@ -1,13 +1,13 @@
 import { BadRequestException } from '@nestjs/common';
 import { Repository } from 'typeorm';
 import { CompaniesService } from '@/companies/services/companies.service';
-import { Drink } from '@/drinks/entities/drink.entity';
+import { Product } from '@/products/entities/product.entity';
 import { PackagingService } from '@/packaging/services/packaging.service';
 import { User } from '@/users/entities/user.entity';
 
 describe('PackagingService.addReturn', () => {
   const user = { userId: 7, companyId: 1 } as User;
-  const dto = { customerId: 9, drinkId: 2, quantity: 5 };
+  const dto = { customerId: 9, productId: 2, quantity: 5 };
   const manager = {
     findOne: jest.fn().mockResolvedValue({ customerId: 9 }),
     query: jest.fn(),
@@ -18,7 +18,7 @@ describe('PackagingService.addReturn', () => {
       manager: {
         transaction: (run: (m: typeof manager) => unknown) => run(manager),
       },
-    } as unknown as Repository<Drink>,
+    } as unknown as Repository<Product>,
     {} as CompaniesService,
   );
 
@@ -40,7 +40,10 @@ describe('PackagingService.addReturn', () => {
   it('should save a return of a proforma without a customer', async () => {
     manager.query.mockResolvedValue([{ quantity: 5 }]);
 
-    await service.addReturn({ proformaId: 40, drinkId: 2, quantity: 5 }, user);
+    await service.addReturn(
+      { proformaId: 40, productId: 2, quantity: 5 },
+      user,
+    );
 
     expect(manager.query).toHaveBeenLastCalledWith(expect.any(String), [
       1,
@@ -71,7 +74,7 @@ describe('PackagingService.addReturn', () => {
 describe('PackagingService.findBalances', () => {
   const query = jest.fn();
   const service = new PackagingService(
-    { manager: { query } } as unknown as Repository<Drink>,
+    { manager: { query } } as unknown as Repository<Product>,
     {} as CompaniesService,
   );
 
@@ -84,7 +87,7 @@ describe('PackagingService.findBalances', () => {
       page: 2,
       limit: 10,
       customerName: '-',
-      drinkId: 2,
+      productId: 2,
     });
 
     expect(query.mock.calls[0][1]).toEqual([1, 2, null, null, '-', 10, 10]);
