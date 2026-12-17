@@ -55,6 +55,7 @@ import { FeaturesModule } from '@/features/features.module';
 import { FeaturesGuard } from '@/features/guards/features.guard';
 import { Feature } from '@/features/entities/feature.entity';
 import { CompanyFeature } from '@/features/entities/company-feature.entity';
+import { FeatureRequest } from '@/features/entities/feature-request.entity';
 
 @Module({
   imports: [
@@ -99,6 +100,7 @@ import { CompanyFeature } from '@/features/entities/company-feature.entity';
           PackagingReturn,
           Feature,
           CompanyFeature,
+          FeatureRequest,
         ],
         // the schema changes only through migrations (locally `pnpm migration:run`, in production the Northflank migration job), an entity change never touches the database
         synchronize: false,

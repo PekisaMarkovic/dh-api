@@ -406,4 +406,40 @@ export class MailerService {
       );
     }
   }
+
+  /**
+   * A company asked for a feature: tells the owner of the app (SUPER_ADMIN_EMAIL).
+   * It does not throw, the request is saved anyway.
+   */
+  async sendFeatureRequestMail(dto: {
+    companyId: number;
+    companyName: string;
+    feature: string;
+    userEmail: string;
+  }) {
+    const address = this.configService.get<string>('SUPER_ADMIN_EMAIL');
+
+    if (!address) {
+      this.logger.warn('SUPER_ADMIN_EMAIL is not set, no mail for the request');
+      return;
+    }
+
+    try {
+      await this.sendMail(
+        `Zahtev za nadogradnju: ${dto.companyName}`,
+        [{ address, name: 'Admin' }],
+        'feature-request.html',
+        {
+          company: escapeHtml(dto.companyName),
+          company_id: `${dto.companyId}`,
+          feature: dto.feature,
+          user: escapeHtml(dto.userEmail),
+        },
+      );
+    } catch (error) {
+      this.logger.error(
+        `Could not send the feature request email: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
 }
