@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 
 const LOCAL_DASHBOARD_URL = 'http://localhost:4300';
 const LOCAL_CLIENT_URL = 'http://localhost:4350';
+const LOCAL_ADMIN_URL = 'http://localhost:4400';
 
 /**
  * The address of the dashboard, used in the links of the emails and for CORS.
@@ -25,16 +26,14 @@ export const getDashboardUrl = (configService: ConfigService): string => {
   return (configured || LOCAL_DASHBOARD_URL).replace(/\/+$/, '');
 };
 
-/**
- * The addresses of the white label client sites (Next.js) that CORS allows next to the dashboard.
- * APP_CLIENT can hold several addresses separated by a comma.
- *
- * - production: only what APP_CLIENT lists (nothing when it is empty), localhost is never allowed
- * - everything else: APP_CLIENT if it is set, otherwise localhost:4350
- */
-export const getClientUrls = (configService: ConfigService): string[] => {
+// a comma separated list of addresses, in production only what is listed and never localhost
+const getUrlList = (
+  configService: ConfigService,
+  key: string,
+  local: string,
+): string[] => {
   const isProduction = configService.get('ENVIROMENT') === 'production';
-  const configured = (configService.get<string>('APP_CLIENT') ?? '')
+  const configured = (configService.get<string>(key) ?? '')
     .split(',')
     .map((url) => url.trim().replace(/\/+$/, ''))
     .filter(Boolean);
@@ -43,5 +42,16 @@ export const getClientUrls = (configService: ConfigService): string[] => {
     return configured.filter((url) => !/localhost|127\.0\.0\.1/.test(url));
   }
 
-  return configured.length ? configured : [LOCAL_CLIENT_URL];
+  return configured.length ? configured : [local];
 };
+
+/**
+ * The addresses of the white label client sites (Next.js) that CORS allows next to the dashboard.
+ * APP_CLIENT can hold several, locally localhost:4350 when it is empty.
+ */
+export const getClientUrls = (configService: ConfigService): string[] =>
+  getUrlList(configService, 'APP_CLIENT', LOCAL_CLIENT_URL);
+
+/** The super admin app (APP_ADMIN) for CORS, locally localhost:4400 when it is empty */
+export const getAdminUrls = (configService: ConfigService): string[] =>
+  getUrlList(configService, 'APP_ADMIN', LOCAL_ADMIN_URL);

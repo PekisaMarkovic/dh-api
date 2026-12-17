@@ -27,7 +27,7 @@ describe('JwtStrategy', () => {
     usersService.getUserByEmail.mockResolvedValue(user);
 
     await expect(
-      strategy.validate({ email: 'ana@drinkhouse.rs' }),
+      strategy.validate({ headers: {} }, { email: 'ana@drinkhouse.rs' }),
     ).resolves.toBe(user);
     expect(usersService.getUserByEmail).toHaveBeenCalledWith(
       'ana@drinkhouse.rs',
@@ -38,7 +38,27 @@ describe('JwtStrategy', () => {
     usersService.getUserByEmail.mockResolvedValue(null);
 
     await expect(
-      strategy.validate({ email: 'obrisan@drinkhouse.rs' }),
+      strategy.validate({ headers: {} }, { email: 'obrisan@drinkhouse.rs' }),
     ).rejects.toThrow(UnauthorizedException);
   });
+
+  it.each([
+    ['super.admin', 9],
+    ['admin', 1],
+  ])(
+    'should let only a super admin pick the company (%s)',
+    async (name, id) => {
+      usersService.getUserByEmail.mockResolvedValue({
+        companyId: 1,
+        roles: [{ name }],
+      });
+
+      const user = await strategy.validate(
+        { headers: { 'x-company-id': '9' } },
+        { email: 'a@b.rs' },
+      );
+
+      expect(user.companyId).toBe(id);
+    },
+  );
 });

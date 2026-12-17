@@ -1,5 +1,9 @@
 import { ConfigService } from '@nestjs/config';
-import { getClientUrls, getDashboardUrl } from '@/common/helpers/url.helpers';
+import {
+  getAdminUrls,
+  getClientUrls,
+  getDashboardUrl,
+} from '@/common/helpers/url.helpers';
 
 describe('getDashboardUrl', () => {
   const config = (values: Record<string, string | undefined>) =>
@@ -78,5 +82,15 @@ describe('getClientUrls', () => {
       ),
     ).toEqual(['https://a.rs']);
     expect(getClientUrls(config({ ENVIROMENT: 'production' }))).toEqual([]);
+  });
+});
+
+describe('getAdminUrls', () => {
+  const config = (values: Record<string, string | undefined>) =>
+    ({ get: (key: string) => values[key] }) as unknown as ConfigService;
+
+  it('should allow localhost:4400 only outside production', () => {
+    expect(getAdminUrls(config({}))).toEqual(['http://localhost:4400']);
+    expect(getAdminUrls(config({ ENVIROMENT: 'production' }))).toEqual([]);
   });
 });

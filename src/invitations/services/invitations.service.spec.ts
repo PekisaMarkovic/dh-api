@@ -31,7 +31,7 @@ describe('InvitationsService', () => {
     delete: jest.Mock;
     update: jest.Mock;
   };
-  let usersService: { getUserByEmail: jest.Mock };
+  let usersService: { isEmailTaken: jest.Mock };
   let mailerService: { sendInvitationMail: jest.Mock };
   let companiesService: { assertCanAccess: jest.Mock };
 
@@ -59,7 +59,7 @@ describe('InvitationsService', () => {
       delete: jest.fn().mockResolvedValue(undefined),
       update: jest.fn().mockResolvedValue(undefined),
     };
-    usersService = { getUserByEmail: jest.fn().mockResolvedValue(null) };
+    usersService = { isEmailTaken: jest.fn().mockResolvedValue(false) };
     mailerService = {
       sendInvitationMail: jest.fn().mockResolvedValue(undefined),
     };
@@ -94,7 +94,7 @@ describe('InvitationsService', () => {
     });
 
     it('should throw ConflictException when a user with the email exists', async () => {
-      usersService.getUserByEmail.mockResolvedValue({ userId: 3 });
+      usersService.isEmailTaken.mockResolvedValue(true);
 
       await expect(
         service.invite('novi@drinkhouse.rs', inviter),
@@ -109,7 +109,7 @@ describe('InvitationsService', () => {
 
       await service.invite('  Novi@DrinkHouse.rs ', inviter);
 
-      expect(usersService.getUserByEmail).toHaveBeenCalledWith(
+      expect(usersService.isEmailTaken).toHaveBeenCalledWith(
         'novi@drinkhouse.rs',
       );
       const created = invitationRepository.create.mock.calls[0][0] as {
@@ -300,7 +300,7 @@ describe('InvitationsService', () => {
 
     it('should throw ConflictException when the person has an account now', async () => {
       invitationRepository.findOne.mockResolvedValue(storedInvitation());
-      usersService.getUserByEmail.mockResolvedValue({ userId: 3 });
+      usersService.isEmailTaken.mockResolvedValue(true);
 
       await expect(service.resend(UUID, inviter)).rejects.toThrow(
         ConflictException,

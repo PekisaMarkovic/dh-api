@@ -12,13 +12,17 @@ import * as bcrypt from 'bcryptjs';
 import { ClientRoleEnums } from '@/auth/enums';
 import { Role } from '@/auth/entities/role.entity';
 import { Nullable } from '@/common/interface';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import {
   UserRolesAndPermisssionsDto,
   RegisterUserDto,
   RegisterUserOptionsDto,
   UpdateProfileDto,
 } from '@/users/dto';
+import {
+  AdminUpdateUserDto,
+  FindAdminUsersDto,
+} from '@/users/dto/admin-user.dto';
 import { User } from '@/users/entities/user.entity';
 import { LoginUser } from '@/users/interface/user';
 import { StorageService } from '@/storage/services/storage.service';
@@ -89,6 +93,7 @@ export class UsersService {
     const query = this.userRepository
       .createQueryBuilder('user')
       .where('user.email = :email', { email })
+      .andWhere('user.deletedAt IS NULL')
       .leftJoinAndSelect('user.roles', 'role')
       .leftJoinAndSelect('role.permissions', 'rolePermission')
       .leftJoinAndSelect('user.permissions', 'permission')
@@ -107,6 +112,7 @@ export class UsersService {
     const query = this.userRepository
       .createQueryBuilder('user')
       .where('user.email = :email', { email })
+      .andWhere('user.deletedAt IS NULL')
       .leftJoinAndSelect('user.roles', 'role')
       .leftJoinAndSelect('role.permissions', 'rolePermission')
       .leftJoinAndSelect('user.permissions', 'permission');
@@ -272,6 +278,7 @@ export class UsersService {
     return this.userRepository
       .createQueryBuilder('user')
       .where('user.companyId = :companyId', { companyId })
+      .andWhere('user.deletedAt IS NULL')
       .leftJoinAndSelect('user.roles', 'role')
       .orderBy('user.firstName', 'ASC')
       .getMany();
@@ -286,6 +293,7 @@ export class UsersService {
     const qb = this.userRepository
       .createQueryBuilder('user')
       .where('user.companyId = :companyId', { companyId })
+      .andWhere('user.deletedAt IS NULL')
       .leftJoinAndSelect('user.roles', 'role')
       .orderBy('user.createdAt', 'DESC')
       .addOrderBy('user.userId', 'DESC');
@@ -312,8 +320,100 @@ export class UsersService {
       .execute();
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} user`;
+  /** Also a deleted user keeps the email, the column is unique */
+  isEmailTaken(email: string): Promise<boolean> {
+    return this.userRepository.exists({ where: { email } });
+  }
+
+  /** A page of all users of all companies, the deleted ones too (super admin) */
+  findPageForAdmin(query: FindAdminUsersDto) {
+    const pattern = toLikePattern(query.search);
+    const qb = this.userRepository
+      .createQueryBuilder('user')
+      .leftJoinAndSelect('user.roles', 'role')
+      .leftJoinAndSelect('user.company', 'company')
+      .orderBy('user.createdAt', 'DESC')
+      .addOrderBy('user.userId', 'DESC');
+
+    if (query.companyId) {
+      qb.andWhere('user.companyId = :companyId', {
+        companyId: query.companyId,
+      });
+    }
+
+    if (pattern) {
+      qb.andWhere(
+        "(user.firstName ILIKE :pattern OR user.lastName ILIKE :pattern OR user.email ILIKE :pattern OR CONCAT(user.firstName, ' ', user.lastName) ILIKE :pattern)",
+        { pattern },
+      );
+    }
+
+    return paginate(qb, query);
+  }
+
+  async updateByAdmin(userId: number, dto: AdminUpdateUserDto) {
+    const user = await this.findWithRoles(userId);
+    const { role, ...data } = dto;
+
+    if (role) {
+      this.assertNotSuperAdmin(user);
+      const names =
+        role === ClientRoleEnums.ADMIN
+          ? [ClientRoleEnums.ADMIN, ClientRoleEnums.USER]
+          : [ClientRoleEnums.USER];
+      user.roles = await this.roleRepository.find({
+        where: { name: In(names) },
+      });
+    }
+
+    Object.assign(user, data, { updatedAt: new Date() });
+
+    try {
+      await this.userRepository.save(user);
+    } catch (e) {
+      if (e?.code === '23505') {
+        throw new ConflictException('Email or phone number is already used');
+      }
+      throw e;
+    }
+
+    return true;
+  }
+
+  /** Soft delete: the user can not sign in any more, their documents stay */
+  async softDeleteByAdmin(userId: number) {
+    this.assertNotSuperAdmin(await this.findWithRoles(userId));
+    await this.userRepository.update({ userId }, { deletedAt: new Date() });
+
+    return true;
+  }
+
+  async restoreByAdmin(userId: number) {
+    await this.findWithRoles(userId);
+    await this.userRepository.update({ userId }, { deletedAt: null });
+
+    return true;
+  }
+
+  private async findWithRoles(userId: number) {
+    const user = await this.userRepository.findOne({
+      where: { userId },
+      relations: { roles: true },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return user;
+  }
+
+  private assertNotSuperAdmin(user: User) {
+    if (user.roles.some((r) => r.name === ClientRoleEnums.SUPER_ADMIN)) {
+      throw new BadRequestException(
+        'A super admin can not be deleted or lose the role',
+      );
+    }
   }
 
   /**

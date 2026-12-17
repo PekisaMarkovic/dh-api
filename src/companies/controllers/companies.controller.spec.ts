@@ -15,7 +15,9 @@ describe('CompaniesController', () => {
     | 'create'
     | 'update'
     | 'remove'
-    | 'assertCanAccess',
+    | 'assertCanAccess'
+    | 'setLogo'
+    | 'removeLogo',
     jest.Mock
   >;
 
@@ -30,6 +32,8 @@ describe('CompaniesController', () => {
       update: jest.fn(),
       remove: jest.fn(),
       assertCanAccess: jest.fn(),
+      setLogo: jest.fn(),
+      removeLogo: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -147,5 +151,16 @@ describe('CompaniesController', () => {
         expect(rolesOf(CompaniesController.prototype[method])).toBeUndefined();
       },
     );
+  });
+
+  it('should not change the logo of another company', () => {
+    forbid();
+
+    expect(() =>
+      controller.setLogo(2, user, {} as Express.Multer.File),
+    ).toThrow(ForbiddenException);
+    expect(() => controller.removeLogo(2, user)).toThrow(ForbiddenException);
+    expect(service.setLogo).not.toHaveBeenCalled();
+    expect(service.removeLogo).not.toHaveBeenCalled();
   });
 });

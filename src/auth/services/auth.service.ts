@@ -95,7 +95,7 @@ export class AuthService {
       throw new BadRequestException('Invitation is not valid');
     }
 
-    if (await this.usersService.getUserByEmail(invitation.email)) {
+    if (await this.usersService.isEmailTaken(invitation.email)) {
       throw new ConflictException('User already exists');
     }
 

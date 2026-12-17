@@ -13,6 +13,9 @@ import { Product } from '@/products/entities/product.entity';
 import { User } from '@/users/entities/user.entity';
 import { UsersService } from '@/users/services/users.service';
 import { Warehouse } from '@/warehouses/entities/warehouse.entity';
+import { StorageService } from '@/storage/services/storage.service';
+import { ImagesService } from '@/storage/services/images.service';
+import { ImageOptimizerService } from '@/storage/services/image-optimizer.service';
 
 describe('CompaniesService', () => {
   let service: CompaniesService;
@@ -21,9 +24,11 @@ describe('CompaniesService', () => {
     findOne: jest.Mock;
     create: jest.Mock;
     save: jest.Mock;
+    update: jest.Mock;
     manager: { transaction: jest.Mock };
   };
   let manager: { softDelete: jest.Mock };
+  let imagesService: { create: jest.Mock; remove: jest.Mock };
   let usersService: {
     getUsersPageByCompany: jest.Mock;
     getUsersByCompany: jest.Mock;
@@ -49,6 +54,7 @@ describe('CompaniesService', () => {
       findOne: jest.fn(),
       create: jest.fn((entity: Partial<Company>) => entity),
       save: jest.fn((entity: Partial<Company>) => Promise.resolve(entity)),
+      update: jest.fn(),
       manager: {
         transaction: jest.fn((callback: (manager: unknown) => unknown) =>
           callback(manager),
@@ -60,9 +66,23 @@ describe('CompaniesService', () => {
       getUsersByCompany: jest.fn(),
     };
 
+    imagesService = {
+      create: jest.fn().mockResolvedValue({ imageId: 9, key: 'new' }),
+      remove: jest.fn(),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         CompaniesService,
+        { provide: ImagesService, useValue: imagesService },
+        {
+          provide: StorageService,
+          useValue: { companyLogoFolder: () => 'folder' },
+        },
+        {
+          provide: ImageOptimizerService,
+          useValue: { toWebp: jest.fn().mockResolvedValue({}) },
+        },
         { provide: getRepositoryToken(Company), useValue: companyRepository },
         { provide: UsersService, useValue: usersService },
       ],
@@ -109,6 +129,7 @@ describe('CompaniesService', () => {
       service.findAll(admin);
 
       expect(companyRepository.find).toHaveBeenCalledWith({
+        relations: ['logoImage'],
         where: { companyId: 1 },
         order: { createdAt: 'DESC', companyId: 'DESC' },
       });
@@ -126,6 +147,7 @@ describe('CompaniesService', () => {
       service.findAll(superAdmin);
 
       expect(companyRepository.find).toHaveBeenCalledWith({
+        relations: ['logoImage'],
         where: {},
         order: { createdAt: 'DESC', companyId: 'DESC' },
       });
@@ -140,7 +162,7 @@ describe('CompaniesService', () => {
       await expect(service.findOne(1)).resolves.toBe(found);
       expect(companyRepository.findOne).toHaveBeenCalledWith({
         where: { companyId: 1 },
-        relations: ['warehouses'],
+        relations: ['warehouses', 'logoImage'],
       });
     });
 
@@ -286,6 +308,42 @@ describe('CompaniesService', () => {
       expect(manager.softDelete).toHaveBeenNthCalledWith(4, Company, {
         companyId: 1,
       });
+    });
+  });
+
+  describe('logo', () => {
+    const file = { buffer: Buffer.from('x') } as Express.Multer.File;
+
+    it('should save the new logo and delete the old one', async () => {
+      const old = { imageId: 3, key: 'old' };
+      companyRepository.findOne.mockResolvedValue(
+        storedCompany({ logoImage: old as Company['logoImage'] }),
+      );
+
+      await service.setLogo(1, file);
+
+      expect(companyRepository.update).toHaveBeenCalledWith(
+        { companyId: 1 },
+        { logoImageId: 9 },
+      );
+      expect(imagesService.remove).toHaveBeenCalledWith(old);
+    });
+
+    it('should not leave the new file behind when saving fails', async () => {
+      companyRepository.findOne.mockResolvedValue(storedCompany());
+      companyRepository.update.mockRejectedValue(new Error('db'));
+
+      await expect(service.setLogo(1, file)).rejects.toThrow('db');
+      expect(imagesService.remove).toHaveBeenCalledWith({
+        imageId: 9,
+        key: 'new',
+      });
+    });
+
+    it('should need a file', async () => {
+      await expect(
+        service.setLogo(1, undefined as unknown as Express.Multer.File),
+      ).rejects.toThrow('The image is missing.');
     });
   });
 });

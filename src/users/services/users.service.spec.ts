@@ -417,7 +417,8 @@ describe('UsersService', () => {
 
       await expect(service.getUsersPageByCompany(1, query)).resolves.toBe(page);
       expect(paginate).toHaveBeenCalledWith(builder, query);
-      expect(builder.andWhere).not.toHaveBeenCalled();
+      // only the deleted ones are left out
+      expect(builder.andWhere.mock.calls).toEqual([['user.deletedAt IS NULL']]);
     });
 
     it('should search the name, the last name, the email and the full name', async () => {
@@ -427,8 +428,21 @@ describe('UsersService', () => {
         expect.stringContaining('user.email ILIKE :pattern'),
         { pattern: '%ana%' },
       );
-      expect(builder.andWhere.mock.calls[0][0]).toContain(
+      expect(builder.andWhere.mock.calls[1][0]).toContain(
         'CONCAT(user.firstName',
+      );
+    });
+  });
+
+  describe('softDeleteByAdmin', () => {
+    it('should never delete a super admin', async () => {
+      userRepository.findOne.mockResolvedValue({
+        userId: 1,
+        roles: [{ name: ClientRoleEnums.SUPER_ADMIN }],
+      });
+
+      await expect(service.softDeleteByAdmin(1)).rejects.toThrow(
+        'A super admin can not be deleted',
       );
     });
   });

@@ -1,5 +1,6 @@
 import { PaginationQueryDto } from '@/common/dto/pagination-query.dto';
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -18,6 +19,11 @@ import {
   CreateCompanyDto,
   UpdateCompanyDto,
 } from '@/companies/dto/company.dto';
+import { StorageService } from '@/storage/services/storage.service';
+import { ImagesService } from '@/storage/services/images.service';
+import { ImageOptimizerService } from '@/storage/services/image-optimizer.service';
+
+const LOGO_MAX_SIDE = 512;
 
 @Injectable()
 export class CompaniesService {
@@ -25,6 +31,9 @@ export class CompaniesService {
     @InjectRepository(Company)
     private readonly companyRepository: Repository<Company>,
     private readonly usersService: UsersService,
+    private readonly storageService: StorageService,
+    private readonly imagesService: ImagesService,
+    private readonly imageOptimizer: ImageOptimizerService,
   ) {}
 
   /**
@@ -57,6 +66,7 @@ export class CompaniesService {
 
     return this.companyRepository.find({
       where: isSuperAdmin ? {} : { companyId: user.companyId ?? -1 },
+      relations: ['logoImage'],
       order: { createdAt: 'DESC', companyId: 'DESC' },
     });
   }
@@ -64,7 +74,7 @@ export class CompaniesService {
   async findOne(companyId: number) {
     const company = await this.companyRepository.findOne({
       where: { companyId },
-      relations: ['warehouses'],
+      relations: ['warehouses', 'logoImage'],
     });
 
     if (!company) {
@@ -111,6 +121,48 @@ export class CompaniesService {
     delete company.warehouses;
 
     return this.companyRepository.save(company);
+  }
+
+  async setLogo(companyId: number, file: Express.Multer.File) {
+    if (!file?.buffer?.length) {
+      throw new BadRequestException('The image is missing.');
+    }
+
+    const company = await this.findOne(companyId);
+    const old = company.logoImage;
+    const image = await this.imagesService.create({
+      companyId,
+      folder: this.storageService.companyLogoFolder(company),
+      image: await this.imageOptimizer.toWebp(file.buffer, LOGO_MAX_SIDE),
+      altText: company.name,
+    });
+
+    try {
+      await this.companyRepository.update(
+        { companyId },
+        { logoImageId: image.imageId },
+      );
+    } catch (error) {
+      await this.imagesService.remove(image);
+      throw error;
+    }
+
+    if (old) {
+      await this.imagesService.remove(old);
+    }
+
+    return this.findOne(companyId);
+  }
+
+  async removeLogo(companyId: number) {
+    const { logoImage } = await this.findOne(companyId);
+
+    if (logoImage) {
+      await this.companyRepository.update({ companyId }, { logoImageId: null });
+      await this.imagesService.remove(logoImage);
+    }
+
+    return this.findOne(companyId);
   }
 
   /**

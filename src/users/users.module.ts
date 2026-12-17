@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { UsersService } from '@/users/services/users.service';
+import { AdminUsersController } from '@/users/controllers/admin-users.controller';
 import { UsersController } from '@/users/controllers/users.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from '@/users/entities/user.entity';
@@ -25,7 +26,7 @@ import { StorageModule } from '@/storage/storage.module';
       }),
     }),
   ],
-  controllers: [UsersController],
+  controllers: [UsersController, AdminUsersController],
   exports: [UsersService],
   providers: [UsersService],
 })

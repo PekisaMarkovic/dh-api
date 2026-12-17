@@ -18,6 +18,7 @@ describe('AuthService', () => {
   let usersService: {
     getUserByEmail: jest.Mock;
     getUserByEmailForLogIn: jest.Mock;
+    isEmailTaken: jest.Mock;
     createInvitedUser: jest.Mock;
   };
   let jwtService: { sign: jest.Mock; verifyAsync: jest.Mock };
@@ -45,6 +46,7 @@ describe('AuthService', () => {
     usersService = {
       getUserByEmail: jest.fn().mockResolvedValue(user),
       getUserByEmailForLogIn: jest.fn(),
+      isEmailTaken: jest.fn().mockResolvedValue(false),
       createInvitedUser: jest.fn().mockResolvedValue(undefined),
     };
     // the access token and the refresh token are told apart by what is signed
@@ -238,9 +240,10 @@ describe('AuthService', () => {
 
     beforeEach(() => {
       invitationsService.findUsable.mockResolvedValue(invitation);
-      usersService.getUserByEmail
-        .mockResolvedValueOnce(null)
-        .mockResolvedValue({ ...user, email: invitation.email });
+      usersService.getUserByEmail.mockResolvedValue({
+        ...user,
+        email: invitation.email,
+      });
     });
 
     it('should throw BadRequestException when the invitation can not be used', async () => {
@@ -253,7 +256,7 @@ describe('AuthService', () => {
     });
 
     it('should throw ConflictException when the user already exists', async () => {
-      usersService.getUserByEmail.mockReset().mockResolvedValue(user);
+      usersService.isEmailTaken.mockResolvedValue(true);
 
       await expect(service.firstTimeRegister(dto)).rejects.toThrow(
         new ConflictException('User already exists'),

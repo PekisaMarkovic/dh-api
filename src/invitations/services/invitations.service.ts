@@ -40,7 +40,7 @@ export class InvitationsService {
 
     const email = rawEmail.trim().toLowerCase();
 
-    if (await this.usersService.getUserByEmail(email)) {
+    if (await this.usersService.isEmailTaken(email)) {
       throw new ConflictException('User with this email already exists');
     }
 
@@ -131,7 +131,7 @@ export class InvitationsService {
       throw new ConflictException('Invitation was already used');
     }
 
-    if (await this.usersService.getUserByEmail(invitation.email)) {
+    if (await this.usersService.isEmailTaken(invitation.email)) {
       throw new ConflictException('User with this email already exists');
     }
 

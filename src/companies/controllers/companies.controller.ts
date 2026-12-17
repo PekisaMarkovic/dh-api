@@ -8,8 +8,19 @@ import {
   Patch,
   Post,
   Query,
+  Put,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiTags,
+  ApiBody,
+  ApiConsumes,
+} from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { IMAGE_MAX_UPLOAD_BYTES } from '@/storage/storage.constants';
 import { PaginationQueryDto } from '@/common/dto/pagination-query.dto';
 import { CurrentUser, Roles } from '@/auth/decorators';
 import { ClientRoleEnums } from '@/auth/enums';
@@ -77,6 +88,44 @@ export class CompaniesController {
     this.companiesService.assertCanAccess(user, companyId);
 
     return this.companiesService.update(companyId, dto);
+  }
+
+  @Put(':companyId/logo')
+  @Roles(ClientRoleEnums.SUPER_ADMIN, ClientRoleEnums.ADMIN)
+  @ApiOperation({
+    summary:
+      'Upload the logo of a company (jpg, png, webp...). It is saved as a WebP, at most 512x512. Replaces the old one.',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: IMAGE_MAX_UPLOAD_BYTES } }),
+  )
+  setLogo(
+    @Param('companyId', ParseIntPipe) companyId: number,
+    @CurrentUser() user: User,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    this.companiesService.assertCanAccess(user, companyId);
+
+    return this.companiesService.setLogo(companyId, file);
+  }
+
+  @Delete(':companyId/logo')
+  @Roles(ClientRoleEnums.SUPER_ADMIN, ClientRoleEnums.ADMIN)
+  @ApiOperation({ summary: 'Delete the logo of a company' })
+  removeLogo(
+    @Param('companyId', ParseIntPipe) companyId: number,
+    @CurrentUser() user: User,
+  ) {
+    this.companiesService.assertCanAccess(user, companyId);
+
+    return this.companiesService.removeLogo(companyId);
   }
 
   @Delete(':companyId')

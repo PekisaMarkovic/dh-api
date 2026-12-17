@@ -1,9 +1,17 @@
-import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  OneToMany,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { AuditEntity } from '@/common/entities/audit.entity';
 import { Client } from '@/clients/entities/client.entity';
 import { Product } from '@/products/entities/product.entity';
 import { User } from '@/users/entities/user.entity';
+import { Image } from '@/storage/entities/image.entity';
 import { Warehouse } from '@/warehouses/entities/warehouse.entity';
 
 @Entity({ name: 'companies' })
@@ -61,6 +69,18 @@ export class Company extends AuditEntity {
     nullable: true,
   })
   invoiceName: string | null;
+
+  @ApiProperty({ nullable: true })
+  @Column({ name: 'logo_image_id', type: 'int', nullable: true })
+  logoImageId: number | null;
+
+  @ApiProperty({ type: () => Image, nullable: true })
+  @ManyToOne(() => Image, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({
+    name: 'logo_image_id',
+    foreignKeyConstraintName: 'FK_companies_logo_image',
+  })
+  logoImage?: Image | null;
 
   @ApiProperty({ type: () => [Warehouse] })
   @OneToMany(() => Warehouse, (warehouse) => warehouse.company)
