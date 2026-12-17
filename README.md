@@ -266,14 +266,7 @@ Every feature folder follows the same layout: `entities/`, `dto/`, `services/`, 
 
 ## Features
 
-A company sees only the features it has (tables `features`, `company_features`, dependencies in `src/features/feature.helpers.ts`). Until there is an admin app they are managed with a script, in production `pnpm feature:prod` after `pnpm build`.
-
-| Command | What it does |
-| --- | --- |
-| `pnpm feature` | Lists the companies and what they have. |
-| `pnpm feature <companyId> <code> on\|off` | Gives or takes one feature. |
-| `pnpm feature all <code> on\|off` | Switches a feature off (or on) for every company. |
-| `pnpm feature grant-all` | Every company gets every feature, what is switched off stays off. |
+A company sees only the features it has (tables `features`, `company_features`, dependencies in `src/features/feature.helpers.ts`). Until there is an admin app they are managed with the Python scripts in the workspace folder `scr`: `feature.py` (list, give or take a feature) and `dodaj_feature_flagove.py` (all features to all companies).
 
 ## Migrations
 
