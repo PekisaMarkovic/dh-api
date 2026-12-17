@@ -246,6 +246,17 @@ describe('UsersService', () => {
       );
     });
 
+    it('should change the name', async () => {
+      await service.patchUserProfile('ana@drinkhouse.rs', {
+        firstName: 'Ana',
+        lastName: 'Ilić',
+      });
+
+      expect(userRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({ firstName: 'Ana', lastName: 'Ilić' }),
+      );
+    });
+
     it('should be able to clear the phone number', async () => {
       await service.patchUserProfile('ana@drinkhouse.rs', { phoneNumber: '' });
 

@@ -4,10 +4,12 @@ import { LanguageEnums } from '@/common/enums/language.enum';
 import {
   IsDateString,
   IsEnum,
+  IsNotEmpty,
   IsOptional,
   IsString,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 
 export class FirstTimeRegisterDto {
@@ -30,6 +32,23 @@ export class FirstTimeRegisterDto {
 }
 
 export class UpdateProfileDto {
+  // the name can be left out, but never emptied
+  @ApiProperty({ required: false })
+  @ValidateIf((_, value) => value !== undefined)
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  firstName?: string;
+
+  @ApiProperty({ required: false })
+  @ValidateIf((_, value) => value !== undefined)
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  lastName?: string;
+
   @ApiProperty({ required: false, enum: LanguageEnums })
   @IsOptional()
   @IsEnum(LanguageEnums)

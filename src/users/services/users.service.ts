@@ -163,6 +163,8 @@ export class UsersService {
       throw new NotFoundException();
     }
 
+    if (dto.firstName) user.firstName = dto.firstName;
+    if (dto.lastName) user.lastName = dto.lastName;
     if (dto.language) user.language = dto.language;
     if (dto.phoneNumber !== undefined) user.phoneNumber = dto.phoneNumber;
     if (dto.dateOfBirth !== undefined) {
