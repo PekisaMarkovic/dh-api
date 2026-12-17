@@ -48,6 +48,7 @@ export class ProformasController {
   }
 
   @Get(':proformaId/pdf')
+  @RequireFeature(FeatureEnum.PROFORMA_PDF)
   @ApiOperation({ summary: 'Download the proforma as a PDF' })
   async downloadPdf(
     @Param('proformaId', ParseIntPipe) proformaId: number,

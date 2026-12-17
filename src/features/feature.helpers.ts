@@ -1,5 +1,8 @@
 import { FeatureEnum } from './feature.enum';
 
+/** Given only by the super admin: a company does not see it in the catalog and can not ask for it */
+export const NOT_OFFERED: FeatureEnum[] = [FeatureEnum.PROFORMA_PDF];
+
 /** What a feature can not work without, it comes along for free */
 export const FEATURE_REQUIRES: Record<FeatureEnum, FeatureEnum[]> = {
   [FeatureEnum.WAREHOUSES]: [],
@@ -12,6 +15,7 @@ export const FEATURE_REQUIRES: Record<FeatureEnum, FeatureEnum[]> = {
   [FeatureEnum.PURCHASE_IMPORT]: [FeatureEnum.PRODUCTS],
   [FeatureEnum.WEBSITE]: [FeatureEnum.PRODUCTS],
   [FeatureEnum.ORDERS]: [FeatureEnum.WEBSITE],
+  [FeatureEnum.PROFORMA_PDF]: [FeatureEnum.PROFORMAS],
 };
 
 /**

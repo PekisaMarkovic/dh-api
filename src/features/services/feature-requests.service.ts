@@ -5,7 +5,11 @@ import { Company } from '@/companies/entities/company.entity';
 import { FeatureRequest } from '@/features/entities/feature-request.entity';
 import { Feature } from '@/features/entities/feature.entity';
 import { FeatureEnum } from '@/features/feature.enum';
-import { FEATURE_REQUIRES, resolveFeatures } from '@/features/feature.helpers';
+import {
+  FEATURE_REQUIRES,
+  NOT_OFFERED,
+  resolveFeatures,
+} from '@/features/feature.helpers';
 import { FeaturesService } from '@/features/services/features.service';
 import { MailerService } from '@/mailer/services/mailer.service';
 import { User } from '@/users/entities/user.entity';
@@ -40,6 +44,7 @@ export class FeatureRequestsService {
       features
         // a switched off feature (or one that requires it) is not offered
         .filter(({ code }) => resolveFeatures([code], off).length > 0)
+        .filter(({ code }) => !NOT_OFFERED.includes(code))
         .map(({ featureId, code }) => ({
           code,
           isEnabled: enabled.includes(code),

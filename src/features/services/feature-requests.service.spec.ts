@@ -50,6 +50,19 @@ describe('FeatureRequestsService', () => {
     ]);
   });
 
+  it('should not offer the PDF of a proforma, only a super admin gives it', async () => {
+    features.push({
+      featureId: 5,
+      code: FeatureEnum.PROFORMA_PDF,
+      isActive: true,
+    });
+
+    const catalog = await service.findCatalog(user);
+    features.pop();
+
+    expect(catalog.map((f) => f.code)).not.toContain('proformaPdf');
+  });
+
   it('should save the request and send the mail', async () => {
     await service.request(FeatureEnum.WAREHOUSES, user);
 

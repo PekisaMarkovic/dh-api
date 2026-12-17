@@ -10,4 +10,6 @@ export enum FeatureEnum {
   PURCHASE_IMPORT = 'purchaseImport',
   WEBSITE = 'website',
   ORDERS = 'orders',
+  // without it a proforma can not be printed or downloaded
+  PROFORMA_PDF = 'proformaPdf',
 }
