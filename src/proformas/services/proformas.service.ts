@@ -182,7 +182,7 @@ export class ProformasService {
   }
 
   /**
-   * Change the buyer and the items of a proforma that is still active.
+   * Change the buyer and the items of an active or returned proforma (a returned one is issued again).
    * The stock is corrected by the difference to the old items, in one transaction.
    */
   async update(proformaId: number, dto: UpdateProformaDto, user: User) {
@@ -211,8 +211,13 @@ export class ProformasService {
 
         this.companiesService.assertCanAccess(user, proforma.companyId);
 
-        if (proforma.status !== ProformaStatusEnums.ACTIVE) {
-          throw new ConflictException('Only an active proforma can be changed');
+        // a returned proforma can be changed and issued again, a paid one is final
+        const wasReturned = proforma.status === ProformaStatusEnums.RETURNED;
+
+        if (!wasReturned && proforma.status !== ProformaStatusEnums.ACTIVE) {
+          throw new ConflictException(
+            'Only an active or returned proforma can be changed',
+          );
         }
 
         const oldItems = await manager.find(ProformaItem, {
@@ -248,7 +253,8 @@ export class ProformasService {
         // stock change per product: what was sold before minus what is sold now
         const delta = new Map<number, number>();
 
-        for (const item of oldItems) {
+        // the old lines of a returned proforma are already back on the stock
+        for (const item of wasReturned ? [] : oldItems) {
           if (item.productId === null) continue;
           delta.set(
             item.productId,
@@ -295,7 +301,17 @@ export class ProformasService {
         await manager.update(
           Proforma,
           { proformaId },
-          { ...customerPatch, total: fromCents(totalCents) },
+          {
+            ...customerPatch,
+            total: fromCents(totalCents),
+            ...(wasReturned
+              ? {
+                  status: ProformaStatusEnums.ACTIVE,
+                  returnedAt: null,
+                  returnedById: null,
+                }
+              : {}),
+          },
         );
 
         return { companyId: proforma.companyId, stockChanges };

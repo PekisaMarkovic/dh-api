@@ -410,18 +410,47 @@ describe('ProformasService', () => {
       expect(manager.increment).not.toHaveBeenCalled();
     });
 
-    it('should throw ConflictException when the proforma is returned', async () => {
+    it('should throw ConflictException when the proforma is paid', async () => {
+      manager.findOne.mockResolvedValue({
+        ...oldProforma,
+        status: ProformaStatusEnums.PAID,
+      });
+
+      await expect(
+        service.update(40, { items: [{ productId: 1, quantity: 1 }] }, user),
+      ).rejects.toThrow(ConflictException);
+      expect(manager.increment).not.toHaveBeenCalled();
+    });
+
+    it('should issue a returned proforma again: take only the new lines off the stock and make it active', async () => {
       manager.findOne.mockResolvedValue({
         ...oldProforma,
         status: ProformaStatusEnums.RETURNED,
       });
 
-      await expect(
-        service.update(40, { items: [{ productId: 1, quantity: 1 }] }, user),
-      ).rejects.toThrow(
-        new ConflictException('Only an active proforma can be changed'),
+      await service.update(
+        40,
+        { items: [{ productId: 1, quantity: 3 }] },
+        user,
       );
-      expect(manager.increment).not.toHaveBeenCalled();
+
+      // the old lines are already back on the stock, so only the 3 are taken
+      expect(manager.increment).toHaveBeenCalledTimes(1);
+      expect(manager.increment).toHaveBeenCalledWith(
+        Product,
+        { productId: 1 },
+        'quantity',
+        -3,
+      );
+      expect(manager.update).toHaveBeenCalledWith(
+        Proforma,
+        { proformaId: 40 },
+        expect.objectContaining({
+          status: ProformaStatusEnums.ACTIVE,
+          returnedAt: null,
+          returnedById: null,
+        }),
+      );
     });
 
     it('should keep the packaging a line was sold with and take it from the product for a new one', async () => {

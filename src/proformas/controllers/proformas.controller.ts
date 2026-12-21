@@ -69,7 +69,7 @@ export class ProformasController {
   @Roles(ClientRoleEnums.SUPER_ADMIN, ClientRoleEnums.ADMIN)
   @ApiOperation({
     summary:
-      'Change the buyer and the items of an active proforma, the stock is corrected',
+      'Change the buyer and the items of an active or returned proforma, the stock is corrected and a returned one is active again',
   })
   update(
     @Param('proformaId', ParseIntPipe) proformaId: number,
