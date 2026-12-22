@@ -25,21 +25,36 @@ export const nameSimilarity = (a: string, b: string): number => {
   return shared / Math.max(first.size, second.size);
 };
 
+/**
+ * Like nameSimilarity, but a base name that holds all the words of the other one is a good match too
+ * ("Jelen pivo" is "JELEN"); the size and the package are already the same then, so it is safe.
+ * Less than a full match, so "Coca-Cola Zero" still prefers COCA COLA ZERO to COCA COLA.
+ */
+const baseNameScore = (a: string, b: string): number => {
+  const first = new Set(toTokens(a));
+  const second = new Set(toTokens(b));
+  const shared = [...first].filter((token) => second.has(token)).length;
+  const smaller = Math.min(first.size, second.size);
+
+  return Math.max(nameSimilarity(a, b), smaller ? 0.7 * (shared / smaller) : 0);
+};
+
 /** The product that is the best match for the name, only when it is a good enough match */
 export const findBestMatch = <T extends { name: string }>(
   name: string,
   products: T[],
   minScore = 0.6,
+  score = nameSimilarity,
 ): T | null => {
   let best: T | null = null;
   let bestScore = 0;
 
   for (const product of products) {
-    const score = nameSimilarity(name, product.name);
+    const current = score(name, product.name);
 
-    if (score > bestScore) {
+    if (current > bestScore) {
       best = product;
-      bestScore = score;
+      bestScore = current;
     }
   }
 
@@ -77,5 +92,8 @@ export const findProductForLine = <
     })
     .map((product) => ({ product, name: product.baseName ?? product.name }));
 
-  return findBestMatch(line.baseName || line.name, candidates)?.product ?? null;
+  return (
+    findBestMatch(line.baseName || line.name, candidates, 0.6, baseNameScore)
+      ?.product ?? null
+  );
 };

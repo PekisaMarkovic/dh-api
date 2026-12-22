@@ -127,6 +127,40 @@ describe('match.helpers', () => {
       expect(findProductForLine({ ...line, package: '' }, products)).toBeNull();
     });
 
+    it('should take a base name that holds the words of the product, but prefer the closer one', () => {
+      const jelen = [
+        {
+          productId: 1,
+          name: 'JELEN 0.5L PB',
+          baseName: 'JELEN',
+          variants: [v('0.5L', 'variant'), v('PB', 'package')],
+        },
+        {
+          productId: 2,
+          name: 'COCA COLA 0.5L PB',
+          baseName: 'COCA COLA',
+          variants: [v('0.5L', 'variant'), v('PB', 'package')],
+        },
+        {
+          productId: 3,
+          name: 'COCA COLA ZERO 0.5L PB',
+          baseName: 'COCA COLA ZERO',
+          variants: [v('0.5L', 'variant'), v('PB', 'package')],
+        },
+      ] as unknown as Parameters<typeof findProductForLine>[1];
+      const base = { name: '', size: '0.5L', package: 'PB' };
+
+      expect(
+        findProductForLine({ ...base, baseName: 'Jelen pivo' }, jelen),
+      ).toBe(jelen[0]);
+      expect(
+        findProductForLine({ ...base, baseName: 'Coca-Cola' }, jelen),
+      ).toBe(jelen[1]);
+      expect(
+        findProductForLine({ ...base, baseName: 'Coca-Cola Zero' }, jelen),
+      ).toBe(jelen[2]);
+    });
+
     it('should not take another drink with the same size and package', () => {
       expect(
         findProductForLine({ ...line, baseName: 'Pepsi' }, products),
