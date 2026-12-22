@@ -118,6 +118,23 @@ export class ProductsService {
     return product;
   }
 
+  /** The first article code (1, 2, 3...) that no product of the company uses yet */
+  async nextCode(warehouseId: number, user: User) {
+    const warehouse = await this.warehousesService.findOne(warehouseId, user);
+    const rows = await this.productRepository
+      .createQueryBuilder('p')
+      .select('p.code', 'code')
+      .where('p.companyId = :companyId', { companyId: warehouse.companyId })
+      .andWhere("p.code ~ '^[0-9]{1,9}$'")
+      .getRawMany<{ code: string }>();
+
+    const used = new Set(rows.map((row) => Number(row.code)));
+    let next = 1;
+    while (used.has(next)) next++;
+
+    return { code: String(next) };
+  }
+
   async create(dto: CreateProductDto, user: User) {
     // throws NotFound / Forbidden if the warehouse is missing or not yours
     const warehouse = await this.warehousesService.findOne(

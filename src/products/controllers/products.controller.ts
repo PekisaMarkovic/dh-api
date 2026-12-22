@@ -46,6 +46,18 @@ export class ProductsController {
     return this.productsService.findAll(user, query);
   }
 
+  @Get('next-code')
+  @ApiOperation({
+    summary:
+      'The first free article code of the warehouse company, to prefill the new product form',
+  })
+  nextCode(
+    @Query('warehouseId', ParseIntPipe) warehouseId: number,
+    @CurrentUser() user: User,
+  ) {
+    return this.productsService.nextCode(warehouseId, user);
+  }
+
   @Get(':productId')
   @ApiOperation({ summary: 'Get a product' })
   findOne(
