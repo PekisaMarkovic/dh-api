@@ -1,5 +1,6 @@
 import {
   findBestMatch,
+  findProductForLine,
   nameSimilarity,
   toTokens,
 } from '@/purchase-import/helpers/match.helpers';
@@ -76,6 +77,60 @@ describe('match.helpers', () => {
       expect(findBestMatch('FANTA 2L LIM', [products[1]], 0.3)).toBe(
         products[1],
       );
+    });
+  });
+
+  describe('findProductForLine', () => {
+    const v = (value: string, code: string) => ({
+      value,
+      variantType: { code },
+    });
+    const products = [
+      {
+        productId: 1,
+        name: 'COCA COLA 2L PET',
+        baseName: 'COCA COLA',
+        variants: [v('2L', 'variant'), v('PET', 'package')],
+      },
+      {
+        productId: 2,
+        name: 'COCA COLA 2L PB',
+        baseName: 'COCA COLA',
+        variants: [v('2L', 'variant'), v('PB', 'package')],
+      },
+      {
+        productId: 3,
+        name: 'COCA COLA 0.33L PB',
+        baseName: 'COCA COLA',
+        variants: [v('0.33L', 'variant'), v('PB', 'package')],
+      },
+    ] as unknown as Parameters<typeof findProductForLine>[1];
+    const line = {
+      name: 'CC',
+      baseName: 'Coca-Cola',
+      size: '2L',
+      package: 'PB',
+    };
+
+    it('should take the product with the same size and package', () => {
+      expect(findProductForLine(line, products)).toBe(products[1]);
+      expect(findProductForLine({ ...line, package: 'PET' }, products)).toBe(
+        products[0],
+      );
+      expect(findProductForLine({ ...line, size: '0,33 l' }, products)).toBe(
+        products[2],
+      );
+    });
+
+    it('should not guess when the size or the package is not the same', () => {
+      expect(findProductForLine({ ...line, size: '1L' }, products)).toBeNull();
+      expect(findProductForLine({ ...line, package: '' }, products)).toBeNull();
+    });
+
+    it('should not take another drink with the same size and package', () => {
+      expect(
+        findProductForLine({ ...line, baseName: 'Pepsi' }, products),
+      ).toBeNull();
     });
   });
 });

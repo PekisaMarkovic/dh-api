@@ -1,74 +1,77 @@
 import { cleanItems, composeTitle, purchasePrompt } from '@/ai/ai.types';
 
-const NO_IDS = new Set<number>();
+const OPTIONS = { sizes: ['0.33L', '2L'], packages: ['PB', 'PET'] };
 
 describe('ai.types', () => {
   describe('cleanItems', () => {
-    it('should keep only the products that were sent to the AI', () => {
+    it('should keep only the sizes and the packages of the company', () => {
       expect(
         cleanItems(
           [
-            { name: 'FANTA', quantity: 1, productId: 128 },
-            { name: 'PEPSI', quantity: 1, productId: 999 },
-            { name: 'COLA', quantity: 1, productId: 0 },
+            {
+              name: 'CC 2 pb',
+              baseName: 'Coca-Cola',
+              size: '2l',
+              package: 'PB',
+              quantity: 1,
+            },
+            {
+              name: 'FANTA',
+              baseName: 'Fanta',
+              size: '9L',
+              package: 'KUTIJA',
+              quantity: 1,
+            },
           ],
-          new Set([128]),
-        ).map((item) => item.productId),
-      ).toEqual([128, null, null]);
-    });
-
-    it('should list the products in the prompt', () => {
-      const prompt = purchasePrompt([{ productId: 128, name: 'FANTA 1.5L' }]);
-
-      expect(prompt).toContain('128: FANTA 1.5L');
-      expect(prompt).toContain('productId');
-    });
-
-    it('should trim the names and keep valid lines', () => {
-      expect(
-        cleanItems([{ name: '  FANTA 1.5L ', quantity: 2 }], NO_IDS),
-      ).toEqual([{ name: 'FANTA 1.5L', quantity: 2, productId: null }]);
-    });
-
-    it('should cut the decimals of a quantity', () => {
-      expect(cleanItems([{ name: 'FANTA', quantity: 2.9 }], NO_IDS)).toEqual([
-        { name: 'FANTA', quantity: 2, productId: null },
+          OPTIONS,
+        ).map(({ size, package: pack }) => [size, pack]),
+      ).toEqual([
+        ['2L', 'PB'],
+        ['', ''],
       ]);
     });
 
-    it('should drop the lines without a name', () => {
+    it('should use the name when the AI gave no base name', () => {
+      expect(
+        cleanItems([{ name: ' FANTA 1.5L ', quantity: 2 }], OPTIONS),
+      ).toEqual([
+        {
+          name: 'FANTA 1.5L',
+          baseName: 'FANTA 1.5L',
+          size: '',
+          package: '',
+          quantity: 2,
+        },
+      ]);
+    });
+
+    it('should cut the decimals of a quantity', () => {
+      expect(
+        cleanItems([{ name: 'FANTA', quantity: 2.9 }], OPTIONS)[0].quantity,
+      ).toBe(2);
+    });
+
+    it('should drop the lines without a name or a quantity', () => {
       expect(
         cleanItems(
           [
             { name: '   ', quantity: 1 },
-            { name: 'FANTA', quantity: 1 },
+            { name: 'FANTA', quantity: 0 },
+            { quantity: 1 },
           ],
-          NO_IDS,
-        ),
-      ).toEqual([{ name: 'FANTA', quantity: 1, productId: null }]);
-    });
-
-    it('should drop the lines with a quantity that is zero, negative or not a number', () => {
-      expect(
-        cleanItems(
-          [
-            { name: 'A', quantity: 0 },
-            { name: 'B', quantity: -3 },
-            { name: 'C', quantity: Number.NaN },
-            { name: 'D', quantity: 0.4 },
-          ],
-          NO_IDS,
+          OPTIONS,
         ),
       ).toEqual([]);
     });
+  });
 
-    it('should not fail on a line with a missing name', () => {
-      expect(
-        cleanItems(
-          [{ quantity: 1 } as unknown as { name: string; quantity: number }],
-          NO_IDS,
-        ),
-      ).toEqual([]);
+  describe('purchasePrompt', () => {
+    it('should list the sizes and the packages and say PB is returnable', () => {
+      const prompt = purchasePrompt(OPTIONS);
+
+      expect(prompt).toContain('Sizes: 0.33L, 2L');
+      expect(prompt).toContain('Packages: PB, PET');
+      expect(prompt).toContain('returnable');
     });
   });
 

@@ -32,7 +32,10 @@ jest.mock('nestjs-typeorm-paginate', () => ({
 describe('PurchaseImportService', () => {
   const notificationsService = { notifyCompany: jest.fn() };
   let service: PurchaseImportService;
-  let productRepository: { find: jest.Mock };
+  let productRepository: {
+    find: jest.Mock;
+    manager: { find: jest.Mock };
+  };
   let importRepository: {
     create: jest.Mock;
     save: jest.Mock;
@@ -67,13 +70,38 @@ describe('PurchaseImportService', () => {
     buffer: Buffer.from('%PDF'),
   } as Express.Multer.File;
 
+  const size = (value: string) => ({ value, variantType: { code: 'variant' } });
+  const pack = (value: string) => ({ value, variantType: { code: 'package' } });
   const products = [
-    { productId: 128, name: 'FANTA 1.5L' },
-    { productId: 2, name: 'TUBORG 0.33L' },
+    {
+      productId: 128,
+      name: 'FANTA 1.5L',
+      baseName: 'FANTA',
+      variants: [size('1.5L')],
+    },
+    {
+      productId: 2,
+      name: 'TUBORG 0.33L LIM',
+      baseName: 'TUBORG',
+      variants: [size('0.33L'), pack('LIM')],
+    },
   ];
+  const listed = products.map(({ productId, name }) => ({ productId, name }));
 
   beforeEach(async () => {
-    productRepository = { find: jest.fn().mockResolvedValue(products) };
+    productRepository = {
+      find: jest.fn().mockResolvedValue(products),
+      manager: {
+        find: jest
+          .fn()
+          .mockResolvedValue([
+            size('1.5L'),
+            size('0.33L'),
+            pack('LIM'),
+            pack('PB'),
+          ]),
+      },
+    };
     manager = { find: jest.fn(), increment: jest.fn(), update: jest.fn() };
     importRepository = {
       create: jest.fn((entity: Partial<PurchaseImport>) => entity),
@@ -148,8 +176,20 @@ describe('PurchaseImportService', () => {
     const extraction = {
       title: 'PRIVATNA ZURKA Predracun 40/26',
       items: [
-        { name: 'FANTA 1.5L', quantity: 2, productId: null },
-        { name: 'HENNESSY VS 0.7L', quantity: 1, productId: null },
+        {
+          name: 'FANTA 1.5L',
+          baseName: 'Fanta',
+          size: '1.5L',
+          package: '',
+          quantity: 2,
+        },
+        {
+          name: 'HENNESSY VS 0.7L',
+          baseName: 'Hennessy VS',
+          size: '',
+          package: '',
+          quantity: 1,
+        },
       ],
       raw: { buyerName: 'PRIVATNA ZURKA', items: [] },
     };
@@ -221,6 +261,9 @@ describe('PurchaseImportService', () => {
       expect(itemRepository.create).toHaveBeenCalledWith({
         purchaseImportId: 10,
         nameOnDocument: 'FANTA 1.5L',
+        baseName: 'Fanta',
+        size: '1.5L',
+        package: '',
         quantity: 2,
         suggestedProductId: 128,
       });
@@ -246,36 +289,64 @@ describe('PurchaseImportService', () => {
           {
             purchaseImportItemId: 1,
             name: 'FANTA 1.5L',
+            baseName: 'Fanta',
+            size: '1.5L',
+            package: '',
             quantity: 2,
             productId: 128,
           },
           {
             purchaseImportItemId: 2,
             name: 'HENNESSY VS 0.7L',
+            baseName: 'Hennessy VS',
+            size: '',
+            package: '',
             quantity: 1,
             productId: null,
           },
         ],
-        products,
+        products: listed,
       });
     });
 
-    it('should send the products of the warehouse to the AI and take its match first', async () => {
+    it('should send the sizes and the packages of the company to the AI and match the line by them', async () => {
       aiService.extractPurchaseItems.mockResolvedValue({
         ...extraction,
-        items: [{ name: 'TUB 0,33 LIM', quantity: 24, productId: 2 }],
+        items: [
+          {
+            name: 'TUB 0,33 LIM',
+            baseName: 'Tuborg',
+            size: '0.33L',
+            package: 'LIM',
+            quantity: 24,
+          },
+          // the same product, but in a returnable bottle: not the product of the warehouse
+          {
+            name: 'TUB 0,33 PB',
+            baseName: 'Tuborg',
+            size: '0.33L',
+            package: 'PB',
+            quantity: 1,
+          },
+        ],
       });
 
       await service.parse(5, file, user);
 
-      expect(aiService.extractPurchaseItems).toHaveBeenCalledWith(
-        file,
-        products,
-      );
+      expect(aiService.extractPurchaseItems).toHaveBeenCalledWith(file, {
+        sizes: ['1.5L', '0.33L'],
+        packages: ['LIM', 'PB'],
+      });
       expect(itemRepository.create).toHaveBeenCalledWith(
         expect.objectContaining({
           nameOnDocument: 'TUB 0,33 LIM',
           suggestedProductId: 2,
+        }),
+      );
+      expect(itemRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nameOnDocument: 'TUB 0,33 PB',
+          suggestedProductId: null,
         }),
       );
     });
@@ -449,7 +520,15 @@ describe('PurchaseImportService', () => {
     };
     const extraction = {
       title: 'ZURKA',
-      items: [{ name: 'FANTA', quantity: 2, productId: 128 }],
+      items: [
+        {
+          name: 'FANTA',
+          baseName: 'Fanta',
+          size: '1.5L',
+          package: '',
+          quantity: 2,
+        },
+      ],
       raw: {},
     };
 
@@ -914,7 +993,7 @@ describe('PurchaseImportService', () => {
         appliedProductId: 128,
         appliedQuantity: 2,
       });
-      expect(result.products).toEqual(products);
+      expect(result.products).toEqual(listed);
       expect(productRepository.find).toHaveBeenCalledWith({
         where: { warehouseId: 5 },
         order: { createdAt: 'DESC', productId: 'DESC' },

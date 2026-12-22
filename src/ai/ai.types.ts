@@ -1,14 +1,19 @@
 export interface PurchaseItem {
+  /** as written on the document */
   name: string;
   quantity: number;
-  /** the product of the warehouse the AI matched the line to, null when none is the same product */
-  productId: number | null;
+  /** the product without the size and the package ("Coca-Cola"), the name when the AI gave none */
+  baseName: string;
+  /** one of the sizes of the company ("0.33L"), empty when the line has none */
+  size: string;
+  /** one of the packages of the company ("PB", "PET"), empty when the line has none */
+  package: string;
 }
 
-/** A product of the warehouse, sent to the AI so it can match the lines to them */
-export interface KnownProduct {
-  productId: number;
-  name: string;
+/** The variants of the company, sent to the AI so a line is read in the same words as the products */
+export interface VariantOptions {
+  sizes: string[];
+  packages: string[];
 }
 
 export interface AiFile {
@@ -29,7 +34,7 @@ export interface PurchaseExtraction {
 export interface AiProvider {
   extractPurchaseItems(
     file: AiFile,
-    products: KnownProduct[],
+    options: VariantOptions,
   ): Promise<PurchaseExtraction>;
 }
 
@@ -45,16 +50,15 @@ export const PURCHASE_PROMPT =
   '(for example "Predracun", "Faktura", "Otpremnica"); ' +
   'documentNumber is the number of the document (for example "40/26").';
 
-/** The prompt with the products of the warehouse as they are now (a product can be added or renamed at any time) */
-export const purchasePrompt = (products: KnownProduct[]): string =>
+/** The prompt with the sizes and the packages of the company (they change when the company adds a variant) */
+export const purchasePrompt = (options: VariantOptions): string =>
   PURCHASE_PROMPT +
-  '\n\nThese are the products of the warehouse, one per line as "id: name". For every line item set productId ' +
-  'to the id of the same product: the same product and the same size and packaging (0.33L is not 0.5L). ' +
-  'Names on documents are often shortened or written differently ("CC 0.5 PET" can be "Coca-Cola 0.5L"). ' +
-  'Set productId to 0 when none of them is the same product, never guess.\n' +
-  (products
-    .map((product) => `${product.productId}: ${product.name}`)
-    .join('\n') || '(no products)');
+  '\n\nFor every line item also set: baseName, the product only, without the size and the package, normalized ' +
+  '("CC 0.5 PET" is "Coca-Cola"); size, exactly one of the sizes below or an empty string; package, exactly one of ' +
+  'the packages below or an empty string. A size or a package that is not in the list is an empty string, never invent one. ' +
+  'PB is the returnable glass bottle.\n' +
+  `Sizes: ${options.sizes.join(', ') || '(none)'}\n` +
+  `Packages: ${options.packages.join(', ') || '(none)'}`;
 
 /** The name of the document, e.g. "PRIVATNA ZURKA Predracun 40/26"; null when the AI found none of it */
 export const composeTitle = (head: {
@@ -67,17 +71,31 @@ export const composeTitle = (head: {
     .filter(Boolean)
     .join(' ') || null;
 
-/** Keeps only valid lines and only products that were sent, so a provider can not return rubbish */
+/** Keeps only valid lines and only sizes and packages of the company, so a provider can not return rubbish */
 export const cleanItems = (
   items: Partial<PurchaseItem>[],
-  productIds: Set<number>,
-): PurchaseItem[] =>
-  items
-    .map((item) => ({
-      name: String(item.name ?? '').trim(),
-      quantity: Math.trunc(Number(item.quantity)),
-      productId: productIds.has(Number(item.productId))
-        ? Number(item.productId)
-        : null,
-    }))
+  options: VariantOptions,
+): PurchaseItem[] => {
+  const pick = (value: unknown, allowed: string[]) =>
+    allowed.find(
+      (option) =>
+        option.toLowerCase() ===
+        String(value ?? '')
+          .trim()
+          .toLowerCase(),
+    ) ?? '';
+
+  return items
+    .map((item) => {
+      const name = String(item.name ?? '').trim();
+
+      return {
+        name,
+        quantity: Math.trunc(Number(item.quantity)),
+        baseName: String(item.baseName ?? '').trim() || name,
+        size: pick(item.size, options.sizes),
+        package: pick(item.package, options.packages),
+      };
+    })
     .filter((item) => item.name && item.quantity > 0);
+};

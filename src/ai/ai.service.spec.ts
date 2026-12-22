@@ -28,10 +28,18 @@ describe('AiService', () => {
     buffer: Buffer.from('pdf'),
     originalname: 'petar.pdf',
   };
-  const products = [{ productId: 128, name: 'FANTA 1.5L' }];
+  const products = { sizes: ['1.5L'], packages: ['PB'] };
   const extraction: PurchaseExtraction = {
     title: 'PRIVATNA ZURKA Predracun 40/26',
-    items: [{ name: 'FANTA 1.5L', quantity: 2, productId: null }],
+    items: [
+      {
+        name: 'FANTA 1.5L',
+        baseName: 'Fanta',
+        size: '1.5L',
+        package: '',
+        quantity: 2,
+      },
+    ],
     raw: { items: [{ name: 'FANTA 1.5L', quantity: 2 }] },
   };
 

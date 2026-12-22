@@ -16,10 +16,7 @@ describe('GroqProvider', () => {
   };
   const image = { ...pdf, mimetype: 'image/png', originalname: 'petar.png' };
 
-  const products = [
-    { productId: 128, name: 'Fanta 1.5L' },
-    { productId: 2, name: 'Tuborg 0.33L' },
-  ];
+  const products = { sizes: ['1.5L', '0.33L'], packages: ['PB', 'LIM'] };
 
   const answer = (body: unknown, finish_reason = 'stop') => ({
     choices: [{ message: { content: JSON.stringify(body) }, finish_reason }],
@@ -38,7 +35,7 @@ describe('GroqProvider', () => {
     expect(Groq).toHaveBeenCalledWith({ apiKey: 'secret-key' });
   });
 
-  it('should send an image inline, with the products, to the chosen model', async () => {
+  it('should send an image inline, with the sizes and packages, to the chosen model', async () => {
     create.mockResolvedValue(answer({ items: [] }));
 
     await provider.extractPurchaseItems(image, products);
@@ -47,7 +44,7 @@ describe('GroqProvider', () => {
     expect(request.model).toBe('groq-test-model');
     expect(request.response_format).toEqual({ type: 'json_object' });
     const [instruction, picture] = request.messages[0].content;
-    expect(instruction.text).toContain('128: Fanta 1.5L');
+    expect(instruction.text).toContain('Sizes: 1.5L, 0.33L');
     expect(picture.image_url.url).toBe(
       `data:image/png;base64,${image.buffer.toString('base64')}`,
     );
@@ -77,8 +74,20 @@ describe('GroqProvider', () => {
       documentType: 'Predracun',
       documentNumber: '40/26',
       items: [
-        { name: 'FANTA 1.5L', quantity: 2, productId: 128 },
-        { name: 'TUBORG 0.33L', quantity: 48, productId: 2 },
+        {
+          name: 'FANTA 1.5L',
+          baseName: 'Fanta',
+          size: '1.5L',
+          package: '',
+          quantity: 2,
+        },
+        {
+          name: 'TUB 0,33 PB',
+          baseName: 'Tuborg',
+          size: '0.33L',
+          package: 'PB',
+          quantity: 48,
+        },
       ],
     };
     create.mockResolvedValue(answer(raw));
@@ -105,7 +114,9 @@ describe('GroqProvider', () => {
 
     const { items } = await provider.extractPurchaseItems(image, products);
 
-    expect(items).toEqual([{ name: 'FANTA', quantity: 2, productId: null }]);
+    expect(items).toEqual([
+      { name: 'FANTA', baseName: 'FANTA', size: '', package: '', quantity: 2 },
+    ]);
   });
 
   it('should return no lines when the model sends no text', async () => {

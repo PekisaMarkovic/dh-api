@@ -29,6 +29,26 @@ export class PurchaseImportItem {
   @Column({ name: 'name_on_document', length: 255 })
   nameOnDocument: string;
 
+  @ApiProperty({
+    description:
+      'The product the AI read without the size and the package, to check the match',
+  })
+  @Column({ name: 'base_name', length: 255, default: '' })
+  baseName: string;
+
+  @ApiProperty({
+    description: 'The size the AI read, empty when there is none',
+  })
+  @Column({ length: 50, default: '' })
+  size: string;
+
+  @ApiProperty({
+    description:
+      'The package the AI read (PB, PET...), empty when there is none',
+  })
+  @Column({ length: 50, default: '' })
+  package: string;
+
   @ApiProperty({ description: 'The quantity the AI read' })
   @Column({ type: 'int' })
   quantity: number;

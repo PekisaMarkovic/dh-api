@@ -1,3 +1,6 @@
+import { Variant } from '@/products/entities/variant.entity';
+import { isPackage } from '@/products/product.name';
+
 /** Lowercase, no diacritics, only letters and digits split in tokens: "Coca-Cola 1,5L" -> ["coca","cola","1","5l"] */
 export const toTokens = (value: string): string[] =>
   value
@@ -41,4 +44,38 @@ export const findBestMatch = <T extends { name: string }>(
   }
 
   return bestScore >= minScore ? best : null;
+};
+
+/** "0,33 l" and "0.33L" are the same size */
+const normalizeVariant = (value: string) =>
+  value.toLowerCase().replace(',', '.').replace(/\s+/g, '');
+
+/**
+ * The product of the line: the same size and the same package (0.33L is not 0.5L, PB is not PET),
+ * then the closest base name. Null when none fits: the user picks it.
+ */
+export const findProductForLine = <
+  T extends { name: string; baseName: string | null; variants?: Variant[] },
+>(
+  line: { name: string; baseName: string; size: string; package: string },
+  products: T[],
+): T | null => {
+  const size = normalizeVariant(line.size);
+  const pack = normalizeVariant(line.package);
+
+  const candidates = products
+    .filter((product) => {
+      const variants = product.variants ?? [];
+      const sizes = variants
+        .filter((variant) => !isPackage(variant))
+        .map((variant) => normalizeVariant(variant.value));
+      const packs = variants
+        .filter(isPackage)
+        .map((variant) => normalizeVariant(variant.value));
+
+      return sizes.join() === size && packs.join() === pack;
+    })
+    .map((product) => ({ product, name: product.baseName ?? product.name }));
+
+  return findBestMatch(line.baseName || line.name, candidates)?.product ?? null;
 };

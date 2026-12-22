@@ -13,13 +13,15 @@ import { PaginationQueryDto } from '@/common/dto';
 import { toLikePattern } from '@/common/helpers';
 import { User } from '@/users/entities/user.entity';
 import { Product } from '@/products/entities/product.entity';
+import { Variant } from '@/products/entities/variant.entity';
+import { isPackage } from '@/products/product.name';
 import { WarehousesService } from '@/warehouses/services/warehouses.service';
 import { CompaniesService } from '@/companies/services/companies.service';
 import { AiService } from '@/ai/ai.service';
 import { AiFile } from '@/ai/ai.types';
 import { AI_IMAGE_MAX_SIDE, AI_MODEL } from '@/ai/ai.constants';
 import { statusOf } from '@/ai/helpers/limits.helpers';
-import { findBestMatch } from '@/purchase-import/helpers/match.helpers';
+import { findProductForLine } from '@/purchase-import/helpers/match.helpers';
 import { ApplyPurchaseDto } from '@/purchase-import/dto/purchase-import.dto';
 import { PurchaseImport } from '@/purchase-import/entities/purchase-import.entity';
 import { PurchaseImportItem } from '@/purchase-import/entities/purchase-import-item.entity';
@@ -126,27 +128,31 @@ export class PurchaseImportService {
     const startedAt = Date.now();
 
     try {
-      // the products as they are now go to the AI, so it matches the lines to them
       const products = await this.productRepository.find({
         where: { warehouseId },
+        relations: { variants: true },
         order: { createdAt: 'DESC', productId: 'DESC' },
       });
-      const extraction = await this.aiService.extractPurchaseItems(
-        aiFile,
-        products.map(({ productId, name }) => ({ productId, name })),
-      );
+      // the AI only reads the lines, in the words of the variants of the company; the match is ours
+      const variants = await this.productRepository.manager.find(Variant, {
+        where: { companyId },
+      });
+      const extraction = await this.aiService.extractPurchaseItems(aiFile, {
+        sizes: variants.filter((v) => !isPackage(v)).map((v) => v.value),
+        packages: variants.filter(isPackage).map((v) => v.value),
+      });
 
       const items = await this.itemRepository.save(
         extraction.items.map((line) =>
           this.itemRepository.create({
             purchaseImportId: record.purchaseImportId,
             nameOnDocument: line.name.slice(0, 255),
+            baseName: line.baseName.slice(0, 255),
+            size: line.size,
+            package: line.package,
             quantity: line.quantity,
-            // the match of the AI, else the closest name
             suggestedProductId:
-              line.productId ??
-              findBestMatch(line.name, products)?.productId ??
-              null,
+              findProductForLine(line, products)?.productId ?? null,
           }),
         ),
       );
@@ -175,6 +181,9 @@ export class PurchaseImportService {
         items: items.map((item) => ({
           purchaseImportItemId: item.purchaseImportItemId,
           name: item.nameOnDocument,
+          baseName: item.baseName,
+          size: item.size,
+          package: item.package,
           quantity: item.quantity,
           productId: item.suggestedProductId,
         })),
@@ -445,6 +454,9 @@ export class PurchaseImportService {
         .map((item) => ({
           purchaseImportItemId: item.purchaseImportItemId,
           name: item.nameOnDocument,
+          baseName: item.baseName,
+          size: item.size,
+          package: item.package,
           quantity: item.quantity,
           suggestedProductId: item.suggestedProductId,
           appliedProductId: item.appliedProductId,
