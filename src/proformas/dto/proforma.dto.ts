@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
+  IsDateString,
   IsInt,
   IsNumber,
   IsOptional,
@@ -108,4 +109,16 @@ export class UpdateProformaDto {
   @ValidateNested({ each: true })
   @Type(() => CreateProformaItemDto)
   items: CreateProformaItemDto[];
+}
+
+export class CreateProformaPaymentDto {
+  @ApiProperty({ example: 30000, description: 'With VAT' })
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01)
+  @Max(99999999)
+  amount: number;
+
+  @ApiProperty({ example: '2026-12-22', description: 'The day it was brought' })
+  @IsDateString()
+  paidOn: string;
 }

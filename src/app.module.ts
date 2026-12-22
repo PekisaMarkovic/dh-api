@@ -41,6 +41,7 @@ import { ProformasModule } from '@/proformas/proformas.module';
 import { StatisticsModule } from '@/statistics/statistics.module';
 import { Proforma } from '@/proformas/entities/proforma.entity';
 import { ProformaItem } from '@/proformas/entities/proforma-item.entity';
+import { ProformaPayment } from '@/proformas/entities/proforma-payment.entity';
 import { SeederModule } from '@/seeder/seeder.module';
 import { User } from '@/users/entities/user.entity';
 import { Role } from '@/auth/entities/role.entity';
@@ -100,6 +101,7 @@ import { FeatureRequest } from '@/features/entities/feature-request.entity';
           Customer,
           Proforma,
           ProformaItem,
+          ProformaPayment,
           PurchaseImport,
           PurchaseImportItem,
           Notification,

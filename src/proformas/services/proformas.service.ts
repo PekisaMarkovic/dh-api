@@ -17,6 +17,7 @@ import {
 } from 'typeorm';
 import { Proforma } from '@/proformas/entities/proforma.entity';
 import { ProformaItem } from '@/proformas/entities/proforma-item.entity';
+import { ProformaPaymentsService } from '@/proformas/services/proforma-payments.service';
 import { Product } from '@/products/entities/product.entity';
 import { User } from '@/users/entities/user.entity';
 import { WarehousesService } from '@/warehouses/services/warehouses.service';
@@ -54,6 +55,7 @@ export class ProformasService {
     private readonly companiesService: CompaniesService,
     private readonly pdfService: PdfService,
     private readonly notificationsService: NotificationsService,
+    private readonly paymentsService: ProformaPaymentsService,
   ) {}
 
   /**
@@ -351,11 +353,16 @@ export class ProformasService {
       order: { createdAt: 'DESC', proformaId: 'DESC' },
     });
 
+    const paidCents = await this.paymentsService.sumCents(
+      this.proformaRepository.manager,
+      page.items.map((proforma) => proforma.proformaId),
+    );
     const rows = page.items.map((proforma) => {
       const { createdBy, warehouse, items, ...rest } = withNumber(proforma);
 
       return {
         ...rest,
+        paidAmount: fromCents(paidCents.get(proforma.proformaId) ?? 0),
         ...vatSummary(items.map((item) => item.lineTotal)),
         warehouseName: warehouse?.name ?? '',
         createdByName: createdBy
@@ -382,9 +389,14 @@ export class ProformasService {
     const { warehouse, createdBy, ...rest } = withNumber(proforma);
 
     rest.items.sort((a, b) => a.proformaItemId - b.proformaItemId);
+    const paidCents = await this.paymentsService.sumCents(
+      this.proformaRepository.manager,
+      [proformaId],
+    );
 
     return {
       ...rest,
+      paidAmount: fromCents(paidCents.get(proformaId) ?? 0),
       ...vatSummary(rest.items.map((item) => item.lineTotal)),
       warehouseName: warehouse?.name ?? '',
       createdByName: createdBy

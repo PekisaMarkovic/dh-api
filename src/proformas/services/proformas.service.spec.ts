@@ -15,6 +15,7 @@ import { Product } from '@/products/entities/product.entity';
 import { NotificationsService } from '@/notifications/services/notifications.service';
 import { PdfService } from '@/pdf/services/pdf.service';
 import { ProformaItem } from '@/proformas/entities/proforma-item.entity';
+import { ProformaPaymentsService } from '@/proformas/services/proforma-payments.service';
 import { Proforma } from '@/proformas/entities/proforma.entity';
 import { ProformaStatusEnums } from '@/proformas/enums/proforma-status.enum';
 import { ProformasService } from '@/proformas/services/proformas.service';
@@ -106,6 +107,10 @@ describe('ProformasService', () => {
       providers: [
         ProformasService,
         { provide: getRepositoryToken(Proforma), useValue: proformaRepository },
+        {
+          provide: ProformaPaymentsService,
+          useValue: { sumCents: jest.fn().mockResolvedValue(new Map()) },
+        },
         { provide: WarehousesService, useValue: warehousesService },
         { provide: CustomersService, useValue: customersService },
         { provide: CompaniesService, useValue: companiesService },
